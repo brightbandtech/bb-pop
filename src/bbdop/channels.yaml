@@ -1,0 +1,210 @@
+# Channel dictionary: what every array of the gridded observation stores, and every value / query channel of the
+# model's decoders, holds.
+#
+# Channels taken from NNJA-AI v2 unchanged point to their NNJA table and mnemonic (`nnja`); NNJA's documentation is
+# the reference for them. Only what this release adds or changes is described here: unit conversions, derived
+# channels, encodings. How reports are selected and gridded is out of scope.
+#
+# A channel's rule is the first `match` (Python regex, full match) in its product's `values` / `meta`, then in
+# `common`. `{1}`, `{2}` in text are the regex groups; `{1:km}` is a level label Z### read as ###/10 km.
+
+version: 1
+
+conventions:
+  grid: 1.5 deg regular latitude-longitude, 121 x 240; latitude 90 to -90 (north first), longitude 0 to 358.5 E.
+    Cell (i, j) is centred on (latitude[i], longitude[j]).
+  frames: 6-hourly. Frame t holds reports with time in [t - 3 h, t + 3 h).
+  empty_cells: Every array is 0 where the cell holds no report (coverage_mask 0). A value is meaningful only where
+    its mask is 1.
+  masks: "<name>_has_data: 1 where <name> holds a value. Products whose channels are always reported together
+    (iasi_pca50, cris_pca50, goes, seviri, atms) use coverage_mask for all of them."
+  units: Values are in the physical units below, not normalised.
+  angles: "An angle A (degrees) is stored as sin_A and cos_A. Both are 0 where A is unknown or the cell is empty:
+    (0, 0) means 'no angle', never a direction."
+  one_hots: "is_<x>: 1 = the cell's report is <x>, 0 = it is not. Within a family (satellite, mission, centre) at
+    most one flag is 1; all are 0 in an empty cell."
+  nnja: NNJA-AI v2 tables, by their path in the NNJA-AI v2 archive (<type>/<subtype>/<table>).
+
+common:
+  arrays:   # in every store, alongside the channels
+    - {match: 'time', units: "datetime64[ns]", meaning: frame time t (centre of the 6 h window)}
+    - {match: 'latitude', units: degrees_north, meaning: cell-centre latitude}
+    - {match: 'longitude', units: degrees_east, meaning: cell-centre longitude}
+    - {match: 'coverage_mask', units: "1", meaning: 1 where the cell holds a report}
+    - {match: 'has_data', units: "1", meaning: "per frame: 1 if the source had any data in this frame's window"}
+    - {match: '(.+)_has_data', units: "1", meaning: "1 where {1} holds a value"}
+  meta:
+    - {match: 'relative_time', units: "1", meaning: "report time within the frame window: (time - (t - 3 h)) / 6 h, 0 to 1"}
+    - {match: 'relative_latitude', units: grid cells, meaning: "report latitude minus cell-centre latitude, / 1.5 deg (-0.5 to 0.5)"}
+    - {match: 'relative_longitude', units: grid cells, meaning: "report longitude minus cell-centre longitude, / 1.5 deg (-0.5 to 0.5)"}
+    - {match: 'n_obs', units: count, meaning: number of reports combined in the cell}
+    - {match: '(sin|cos)_SAZA', units: "1", nnja: SAZA, meaning: "{1} of the satellite zenith angle"}
+    - {match: '(sin|cos)_SOZA', units: "1", nnja: SOZA, meaning: "{1} of the solar zenith angle"}
+    - {match: '(sin|cos)_SOLAZI', units: "1", nnja: SOLAZI, meaning: "{1} of the solar azimuth"}
+    - {match: '(sin|cos)_BEARAZ', units: "1", nnja: BEARAZ, meaning: "{1} of the bearing (azimuth) of the satellite from the report"}
+    - {match: 'is_(.+)', units: "1", nnja: SAID, meaning: "one-hot: the report is from satellite {1} (NNJA satellite identifier)"}
+
+products:
+  amsua:
+    nnja: amsua/1bamua/NC021023
+    values:
+      - {match: 'TMBR_000(\d\d)', units: K, nnja: "TMBR, CHNM = {1}", meaning: "brightness temperature, channel {1}"}
+  atms:
+    nnja: atms/atms/NC021203
+    values:
+      - {match: 'TMBR_000(\d\d)', units: K, nnja: "ATMSCH.TMBR, CHNM = {1}", meaning: "brightness temperature, channel {1}"}
+  mhs:
+    nnja: mhs/1bmhs/NC021027
+    values:
+      - {match: 'TMBR_000(\d\d)', units: K, nnja: "TMBR, CHNM = {1}", meaning: "brightness temperature, channel {1}"}
+  iasi_pca50:
+    nnja: iasi/mtiasi/NC021241
+    values:
+      - {match: 'PCA_0(\d\d)', units: "1", meaning: "principal component {1} of the spectrum"}
+    transform: "The 50 leading whitened principal components of ln(radiance) over all 616 archived channels
+      (IASICHN.SRAD), computed per report with a fixed fit."
+  cris_pca50:
+    nnja: cris/crisf4/NC021206
+    values:
+      - {match: 'PCA_0(\d\d)', units: "1", meaning: "principal component {1} of the spectrum"}
+    transform: "The 50 leading whitened principal components of ln(radiance) over all 431 archived channels
+      (CRCHNM.SRAD), computed per report with a fixed fit."
+  goes:
+    nnja: geo/gsrasr/NC021045
+    values:
+      - {match: 'TMBRST_allsky_000(\d\d)', units: K, nnja: "ALLSKYRC.TMBRST01, element {1} of the sequence", meaning: "all-sky brightness temperature, element {1}"}
+  seviri:
+    nnja: seviri/sevasr/NC021042
+    values:
+      - {match: 'TMBRST_allsky_000(\d\d)', units: K, nnja: "RPSEQ10.TMBRST01, element {1} of the sequence", meaning: "all-sky brightness temperature, element {1}"}
+  himawari:
+    nnja: geo/ahicsr/NC021044
+    values:
+      - {match: 'TMBRST_000(\d\d)', units: K, nnja: "RPSEQ11.TMBRST, element {1} of the sequence", meaning: "clear-sky brightness temperature, element {1}"}
+  surface:
+    nnja: conv/prepbufr/ADPSFC
+    values:
+      - {match: 'PRES', units: Pa, nnja: POB, meaning: station pressure, transform: "POB (hPa) * 100"}
+      - {match: 'TMDB', units: K, nnja: TOB, meaning: air temperature, transform: "TOB (degC) + 273.15"}
+      - {match: 'TMDP', units: K, nnja: TDO, meaning: dew-point temperature, transform: "TDO (degC) + 273.15"}
+      - {match: 'U', units: m s-1, nnja: UOB, meaning: eastward wind}
+      - {match: 'V', units: m s-1, nnja: VOB, meaning: northward wind}
+    meta:
+      - {match: 'SELV', units: km, nnja: ELV, meaning: station elevation, transform: "ELV (m) / 1000"}
+      - {match: 'LAND_FRAC_ERA5', units: "1", meaning: "ERA5 land-sea mask (0.25 deg) at the station, 0 to 1 (not from NNJA)"}
+  upper:
+    nnja: conv/prepbufr/ADPUPA
+    values:
+      - {match: 'GP10_PRLC(\d+)', units: m2 s-2, nnja: ZOB, meaning: "geopotential at {1} Pa", transform: "ZOB (m) * 9.80665"}
+      - {match: 'TMDB_PRLC(\d+)', units: K, nnja: TOB, meaning: "temperature at {1} Pa", transform: "TOB (degC) + 273.15"}
+      - {match: 'TMDP_PRLC(\d+)', units: K, nnja: TDO, meaning: "dew-point temperature at {1} Pa", transform: "TDO (degC) + 273.15"}
+      - {match: 'U_PRLC(\d+)', units: m s-1, nnja: UOB, meaning: "eastward wind at {1} Pa"}
+      - {match: 'V_PRLC(\d+)', units: m s-1, nnja: VOB, meaning: "northward wind at {1} Pa"}
+    meta:
+      - {match: 'SELV', units: km, nnja: ELV, meaning: launch-site elevation, transform: "ELV (m) / 1000"}
+      - {match: 'relative_time_P(\d+)', units: "1", meaning: "balloon drift: time at {1} Pa minus launch time, / 6 h"}
+      - {match: 'relative_latitude_P(\d+)', units: grid cells, meaning: "balloon drift: latitude at {1} Pa minus launch latitude, / 1.5 deg"}
+      - {match: 'relative_longitude_P(\d+)', units: grid cells, meaning: "balloon drift: longitude at {1} Pa minus launch longitude, / 1.5 deg"}
+    note: The cell's position and time (relative_*) are the launch's.
+  aircraft:
+    nnja: conv/prepbufr/AIRCAR, conv/prepbufr/AIRCFT
+    values:
+      - {match: 'TMDB_L(\d+)', units: K, nnja: TOB, meaning: "temperature in the {1} hPa layer", transform: "TOB (degC) + 273.15"}
+      - {match: 'U_L(\d+)', units: m s-1, nnja: UOB, meaning: "eastward wind in the {1} hPa layer"}
+      - {match: 'V_L(\d+)', units: m s-1, nnja: VOB, meaning: "northward wind in the {1} hPa layer"}
+    meta:
+      - {match: 'dlnp_L(\d+)', units: "1", meaning: "ln(report pressure / {1} hPa): where in the layer the report is"}
+      - {match: 'relative_time_L(\d+)', units: "1", meaning: "the {1} hPa layer's report time within the window, as relative_time"}
+      - {match: 'relative_latitude_L(\d+)', units: grid cells, meaning: "the {1} hPa layer's report latitude offset, as relative_latitude"}
+      - {match: 'relative_longitude_L(\d+)', units: grid cells, meaning: "the {1} hPa layer's report longitude offset, as relative_longitude"}
+    note: Each layer is its own report, with its own time and position (relative_*_L###).
+  amv:
+    nnja: amv/satwnd (NC005010-NC005091)
+    bands: {IR: "infrared (incl. 3.9 um)", VIS: visible, WVCLD: "water vapour, cloud top", WVCLR: "water vapour, clear air"}
+    values:
+      - {match: 'U_(IR|VIS|WVCLD|WVCLR)', units: m s-1, nnja: "WDIR, WSPD; band from SWCM", meaning: "eastward wind, {1} band", transform: "-WSPD * sin(WDIR)"}
+      - {match: 'V_(IR|VIS|WVCLD|WVCLR)', units: m s-1, nnja: "WDIR, WSPD; band from SWCM", meaning: "northward wind, {1} band", transform: "-WSPD * cos(WDIR)"}
+    meta:
+      - {match: 'is_polar_(IR|VIS|WVCLD|WVCLR)', units: "1", meaning: "1 = the {1} wind is from a polar orbiter, 0 = geostationary"}
+      - {match: 'n_obs_(IR|VIS|WVCLD|WVCLR)', units: count, meaning: "number of {1} winds combined"}
+      - {match: 'relative_time_(IR|VIS|WVCLD|WVCLR)', units: "1", meaning: "the {1} wind's time within the window, as relative_time"}
+      - {match: 'relative_latitude_(IR|VIS|WVCLD|WVCLR)', units: grid cells, meaning: "the {1} wind's latitude offset"}
+      - {match: 'relative_longitude_(IR|VIS|WVCLD|WVCLR)', units: grid cells, meaning: "the {1} wind's longitude offset"}
+    note: Each band is its own report; the producer's height assignment is not included.
+  ascat:
+    nnja: conv/convbufr/ascatt/NC012122
+    values:
+      - {match: 'SIGMA0_(FORE|MID|AFT)', units: dB, nnja: BKST, meaning: "backscatter, {1} beam"}
+    meta:
+      - {match: 'INC_(FORE|MID|AFT)', units: degree, nnja: RAIA, meaning: "incidence angle, {1} beam"}
+      - {match: '(sin|cos)_AZ_(FORE|MID|AFT)', units: "1", nnja: ANAZ, meaning: "{1} of the {2} beam azimuth"}
+      - {match: 'KP_(FORE|MID|AFT)', units: "%", nnja: RARE, meaning: "radiometric accuracy, {1} beam"}
+      - {match: 'LAND_FRAC', units: "1", nnja: ALFR, meaning: "land fraction of the footprint (mid beam)"}
+      - {match: 'xtrack', units: "1", nnja: CTCN, meaning: "distance from the ground track, 0 innermost cell to 1 outermost", transform: "(|CTCN - 21.5| - 0.5) / 20"}
+      - {match: 'is_right_swath', units: "1", nnja: CTCN, meaning: "1 = right swath (CTCN >= 22), 0 = left"}
+  marine:
+    nnja: conv/prepbufr/SFCSHP
+    values:
+      - {match: 'PMSL_(SHIP|BUOY)', units: Pa, nnja: "PMO (POB where PMO is missing)", meaning: "sea-level pressure, {1}", transform: "hPa * 100"}
+      - {match: 'TMDB_(SHIP|BUOY)', units: K, nnja: TOB, meaning: "air temperature, {1}", transform: "TOB (degC) + 273.15"}
+      - {match: 'TMDP_(SHIP|BUOY)', units: K, nnja: TDO, meaning: "dew-point temperature, {1}", transform: "TDO (degC) + 273.15"}
+      - {match: 'SST_(SHIP|BUOY)', units: K, nnja: SSTOB, meaning: "sea-surface temperature, {1}", transform: "SSTOB (degC) + 273.15"}
+      - {match: 'U_(SHIP|BUOY)', units: m s-1, nnja: UOB, meaning: "eastward wind, {1}"}
+      - {match: 'V_(SHIP|BUOY)', units: m s-1, nnja: VOB, meaning: "northward wind, {1}"}
+    meta:
+      - {match: 'is_bufr_(SHIP|BUOY)', units: "1", meaning: "1 = the {1} report came in BUFR, 0 = traditional alphanumeric (TAC)"}
+      - {match: 'is_moored_BUOY', units: "1", meaning: "1 = moored buoy, 0 = drifting"}
+      - {match: 'n_obs_(SHIP|BUOY)', units: count, meaning: "number of {1} reports combined"}
+      - {match: 'relative_time_(SHIP|BUOY)', units: "1", meaning: "the {1} report's time within the window"}
+      - {match: 'relative_latitude_(SHIP|BUOY)', units: grid cells, meaning: "the {1} report's latitude offset"}
+      - {match: 'relative_longitude_(SHIP|BUOY)', units: grid cells, meaning: "the {1} report's longitude offset"}
+    note: Ships and buoys are separate reports in the same cell (groups SHIP, BUOY).
+  gnssro:
+    nnja: gps/gpsro/NC003010
+    values:
+      - &lnrefr {match: 'LN_REFR_Z(\d\d\d)', units: "1", meaning: "ln(N) at {1:km} km geometric height above the geoid"}
+    transform: &lnrefr_t "Derived, not an NNJA field. N = (n - 1) * 1e6 is refractivity in N-units, n the refractive
+      index. n is retrieved from the ionosphere-corrected bending angle profile (ROSEQ2.BNDA01 vs IMPP) by Abel
+      inversion, with no forecast or climatology prior (above the profile top the bending angle is extended
+      exponentially), and interpolated linearly in ln(N) to the 59 heights (1-20 km every 0.5 km, 21-40 km every
+      1 km). Height = impact parameter / n - local radius of curvature (ELRC) - geoid undulation (GEODU). A
+      processing centre's own refractivity product differs, mostly below ~5 km."
+    meta: &rometa
+      - {match: 'is_mission_(.+)', units: "1", nnja: SAID, meaning: "one-hot: the occultation's receiver mission is {1} (see missions)"}
+      - {match: 'is_centre_(.+)', units: "1", nnja: OGCE, meaning: "one-hot: the occultation was processed by {1} (see centres)"}
+      - {match: '(sin|cos)_BEARAZ', units: "1", nnja: BEARAZ, meaning: "{1} of the azimuth of the occultation's line of sight at the tangent point"}
+    note: The whole profile is placed at its tangent point at 10 km height.
+  gnssro_per_level:
+    shipped: false
+    description: "Not a store. The model's RO decoder predicts these channels: gnssro's ln(N) heights, each at its
+      own tangent point and time. To compare with an occultation, query each height with that height's
+      tangent-point time and position (relative_*_Z###) and the occultation's mission, centre and bearing."
+    values:
+      - *lnrefr
+    transform: *lnrefr_t
+    meta:
+      - {match: 'is_mission_(.+)', units: "1", nnja: SAID, meaning: "one-hot: the occultation's receiver mission is {1} (see missions)"}
+      - {match: 'is_centre_(.+)', units: "1", nnja: OGCE, meaning: "one-hot: the occultation was processed by {1} (see centres)"}
+      - {match: '(sin|cos)_BEARAZ', units: "1", nnja: BEARAZ, meaning: "{1} of the azimuth of the occultation's line of sight at the tangent point"}
+      - {match: 'relative_time_Z(\d\d\d)', units: "1", meaning: "time of the {1:km} km tangent point within the window, as relative_time"}
+      - {match: 'relative_latitude_Z(\d\d\d)', units: grid cells, nnja: LTLONH.CLATH, meaning: "latitude offset of the {1:km} km tangent point from the cell centre"}
+      - {match: 'relative_longitude_Z(\d\d\d)', units: grid cells, nnja: LTLONH.CLONH, meaning: "longitude offset of the {1:km} km tangent point from the cell centre"}
+
+missions:   # is_mission_<x> <- NNJA SAID
+  cosmic1: {name: "COSMIC-1 (FORMOSAT-3)", said: [740, 741, 742, 743, 744, 745]}
+  cosmic2: {name: "COSMIC-2 (FORMOSAT-7)", said: [750, 751, 752, 753, 754, 755]}
+  metop: {name: Metop (GRAS), said: [3, 4, 5]}
+  grace: {name: GRACE / GRACE-FO, said: [722, 723, 803, 804]}
+  sentinel6: {name: Sentinel-6, said: [66, 67]}
+  tsx_tdx_paz: {name: TerraSAR-X / TanDEM-X / PAZ, said: [42, 43, 44]}
+  spire: {name: Spire, said: [269]}
+  planetiq: {name: PlanetiQ, said: [267]}
+  geooptics: {name: GeoOptics, said: [265]}
+  other: {name: any other SAID}
+centres:    # is_centre_<x> <- NNJA OGCE
+  ucar: {name: UCAR (CDAAC), ogce: [60]}
+  dmi_romsaf: {name: DMI (ROM SAF), ogce: [94]}
+  dwd_gfz: {name: DWD / GFZ, ogce: [78]}
+  nasa: {name: NASA, ogce: [173]}
+  eumetsat: {name: EUMETSAT, ogce: [254]}
+  other: {name: any other OGCE}
