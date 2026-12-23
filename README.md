@@ -64,8 +64,9 @@ We provide 21 months of observations, already gridded and ready to initialize th
 - **Validation:** 2025-01-01 to 2025-12-31
 - **Test:** 2026-01-01 to 2026-10-01
 
-The gridded observational data are stored in an Arraylake repo. You'll need an Earthmover account (free, only takes a
-minute).
+The gridded observational data are stored in an Arraylake repo,
+[`brightband/bb-pop-inputs`](https://app.earthmover.io/brightband/bb-pop-inputs). You'll need an
+[Earthmover account](https://app.earthmover.io) (free, only takes a minute).
 
 For many forecasts, copy the data locally first:
 
