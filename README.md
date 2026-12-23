@@ -59,10 +59,17 @@ the cell centre, by a reference instrument (the "neutral query"; see [`neutral.p
 
 ## Input data
 
-By default a forecast streams the 4 frames it needs (about 35 MB) from the Arraylake repo
-`brightband/bb-pop-inputs` at tag `v1`, which covers inits 2025-01-01T00 … 2026-10-01T00. `--obs-root` reads
-`<root>/<product>.zarr` from a local directory or a `gs://` prefix, or `arraylake://<org>/<repo>[@<ref>]`;
-`--stores stores.yaml` maps each product to its own store. For many forecasts, copy the stores locally first:
+We provide 21 months of observations, already gridded and ready to initialize the models, every 6 hours:
+
+| | Times |
+|---|---|
+| Validation | 2025-01-01 to 2025-12-31 |
+| Test | 2026-01-01 to 2026-10-01 |
+
+They are in the Arraylake repo `brightband/bb-pop-inputs` at tag `v1`. By default a forecast streams just the 4 frames it
+needs from there (about 35 MB). `--obs-root` reads `<root>/<product>.zarr` from a local directory or a `gs://` prefix, or
+`arraylake://<org>/<repo>[@<ref>]`; `--stores stores.yaml` maps each product to its own store. For many forecasts, copy
+the stores locally first:
 
 ```bash
 uv run python -m bbpop.copy --model bb-dop --year 2025 --out /data/obs   # about 12 GB; --start / --end for other ranges
