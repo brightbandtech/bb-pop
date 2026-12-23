@@ -61,20 +61,21 @@ the cell centre, by a reference instrument (the "neutral query"; see [`neutral.p
 
 We provide 21 months of observations, already gridded and ready to initialize the models, every 6 hours:
 
-| | Times |
-|---|---|
-| Validation | 2025-01-01 to 2025-12-31 |
-| Test | 2026-01-01 to 2026-10-01 |
+- **Validation:** 2025-01-01 to 2025-12-31
+- **Test:** 2026-01-01 to 2026-10-01
 
-They are in the Arraylake repo `brightband/bb-pop-inputs` at tag `v1`. By default a forecast streams just the 4 frames it
-needs from there (about 35 MB). `--obs-root` reads `<root>/<product>.zarr` from a local directory or a `gs://` prefix, or
-`arraylake://<org>/<repo>[@<ref>]`; `--stores stores.yaml` maps each product to its own store. For many forecasts, copy
-the stores locally first:
+The gridded observational data are stored in an Arraylake repo. You'll need an Earthmover account (free, only takes a
+minute).
+
+For many forecasts, copy the data locally first:
 
 ```bash
 uv run python -m bbpop.copy --model bb-dop --year 2025 --out /data/obs   # about 12 GB; --start / --end for other ranges
 uv run python -m bbpop.forecast --model bb-dop --init 2025-01-01T00 --obs-root /data/obs --out ./fc
 ```
+
+To use other stores, `--obs-root` reads `<root>/<product>.zarr` from a local directory or a `gs://` prefix, or
+`arraylake://<org>/<repo>[@<ref>]`, and `--stores stores.yaml` maps each product to its own store.
 
 ## Python and point decodes
 
