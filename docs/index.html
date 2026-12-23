@@ -225,7 +225,7 @@ uv run python -m bbpop.forecast --demo --out ./demo_fc</pre>
           2026. Both models are decoded onto a 1.5-degree output in a "station-agnostic" way, so that their gridded output
           can be compared directly with other gridded forecasts (GFS, IFS, etc.).</p>
         <figure>
-          <img src="assets/figures/skill_bbpop_rmse.webp" width="2000" height="614" loading="lazy" alt="BB-DOP RMSE against radiosondes for T850, T500, U500 and U250, compared with GFS, IFS HRES and AIFS-Single, out to 15 days">
+          <img src="assets/figures/skill_bbdop_rmse.webp" width="2000" height="614" loading="lazy" alt="BB-DOP RMSE against radiosondes for T850, T500, U500 and U250, compared with GFS, IFS HRES and AIFS-Single, out to 15 days">
           <figcaption><b>BB-DOP.</b> RMSE against radiosondes for 129 forecasts from January 1, 2026 to September 14, 2026,
             compared with GFS, IFS HRES and AIFS-Single. We use 1.5°-coarsened versions of GFS, IFS, and AIFS-Single,
             because the smoothing generally improves these metrics slightly relative to the original 0.25° versions.</figcaption>
