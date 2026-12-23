@@ -3,16 +3,12 @@ and at points."""
 
 import dataclasses
 
-import numpy as np
 import pytest
 import torch
 
 from bbpop import checkpoint
-from bbpop.forecast import Forecast
 from bbpop.model.net import ModelConfig, Net
-from conftest import SHIPPED, V_FIXED, golden_file, golden_model, golden_model_file
 
-INIT = np.datetime64("2025-07-01T00", "ns")
 GRAPH = {"dim": 16, "depth": 1, "num_heads": 2, "ffw_hidden": 16, "cap_deg": 15.0}
 CFG = ModelConfig(
     n_values=5,
@@ -94,40 +90,3 @@ def test_loading_is_strict(tmp_path):
         torch.save({"format": fmt, "config": {"groups": {}, "v_decoders": v}}, tmp_path / "ck.pt")
         with pytest.raises(ValueError, match="bbdop/"):
             checkpoint.load(str(tmp_path / "ck.pt"), "cpu")
-
-
-@pytest.mark.golden
-@pytest.mark.parametrize("name", sorted(V_FIXED))
-def test_v_fixed_checkpoint_changes_only_v(name):
-    """Against the checkpoint it was made from: every weight bit-identical, and on the same latents only the surface,
-    radiosonde and aircraft V channels differ, on the grid and at points."""
-
-    def raw(n):
-        return torch.load(golden_file(golden_model_file(n)), map_location="cpu", weights_only=True, mmap=True)
-
-    a, b = raw(SHIPPED[name]), raw(V_FIXED[name])
-    assert a["format"] == "bbdop/1" and b["format"] == "bbdop/2"
-    assert all(torch.equal(v, b["weights"][k]) for k, v in a["weights"].items())
-    assert all(k.startswith("v_decoders.") for k in set(b["weights"]) - set(a["weights"]))
-
-    fcs = []
-    for n in (SHIPPED[name], V_FIXED[name]):
-        model = golden_model(n, "cpu")
-        cfg = model.net.cfg
-        g = torch.Generator().manual_seed(0)
-        lat = torch.randn(1, 2 + int(cfg.needs_extra_step), cfg.head_dim, *cfg.grid_shape, generator=g)
-        fm = torch.zeros(1, cfg.n_meta, *cfg.grid_shape, dtype=torch.float16)
-        fcs.append(Forecast(model, INIT, 1, lat, fm, "fp32", 0))
-    old, new = fcs
-    channels = old.model.schema.value_channels
-    want = {c for c in channels if c == "surface/V" or c.startswith(("upper/V_", "aircraft/V_"))}
-    assert len(want) == 29
-    x, y = old.frame(1), new.frame(1)
-    assert {c for k, c in enumerate(channels) if not np.array_equal(x[:, k], y[:, k])} == want
-
-    lats, lons = np.array([-60.2, -44.1, 0.3, 51.7]), np.array([10.0, 200.4, 300.2, 5.9])
-    for product in ("surface", "upper", "aircraft", "marine", "amv"):
-        p, q = (f.decode(product, lats, lons, INIT + np.timedelta64(6, "h")) for f in (old, new))
-        assert {f"{product}/{c}" for c in p if not np.array_equal(p[c], q[c])} == {
-            c for c in want if c.startswith(f"{product}/")
-        }

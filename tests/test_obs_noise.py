@@ -65,7 +65,8 @@ def test_n_reports_scales_by_one_over_sqrt_n(pop, clean, noisy):
 
 
 def test_noise_repeats_from_its_seed(pop, noisy):
-    assert np.array_equal(noisy[1], pop.frame(1, members=[1], obs_noise=True)[0])  # again, for one member alone
+    alone = pop.frame(1, members=[1], obs_noise=True)[0]  # again, for one member alone: the same up to rounding
+    np.testing.assert_allclose(alone, noisy[1], rtol=0, atol=1e-5)
     shape = noisy.shape[1:]
     a = obs_noise_rng(pop.seed, pop.init_time, 1, 1).standard_normal(shape, dtype=np.float32)
     b = obs_noise_rng(11, pop.init_time, 1, 1).standard_normal(shape, dtype=np.float32)

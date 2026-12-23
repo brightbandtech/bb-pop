@@ -30,14 +30,12 @@ from bbpop import checkpoint
 GOLDENS = os.environ.get("BBPOP_GOLDENS", "")
 
 # Each shipped model (what `checkpoint.load(name)` downloads) -> its checkpoint's name in the golden bundle.
-SHIPPED = {"bb-dop": "bb-dop", "bb-pop": "bb-pop-r2"}
-# The same models with the V-wind decoders added ("bbdop/2"), not shipped yet.
-V_FIXED = {"bb-dop": "bb-dop-vfix", "bb-pop": "bb-pop-vfix"}
+SHIPPED = {"bb-dop": "bb-dop-vfix", "bb-pop": "bb-pop-vfix"}
 
-# The regression suite: per shipped and V-fixed model, the 12-step bf16 GPU case (what users run, the longest rollout)
-# and the 2-step CPU case (the CPU's own attention). The other cases (fp32 on the GPU, the 4-step init, the other BB-POP
+# The regression suite: per shipped model, the 12-step bf16 GPU case (what users run, the longest rollout) and the
+# 2-step CPU case (the CPU's own attention). The other cases (fp32 on the GPU, the 4-step init, the other BB-POP
 # checkpoints) qualified the port; they run with --release.
-DEFAULT_CASES = tuple(f"{m}/{c}" for d in (SHIPPED, V_FIXED) for m in d.values() for c in ("s12-bf16", "s2-fp32-cpu"))
+DEFAULT_CASES = tuple(f"{SHIPPED[m]}/{case}" for m in SHIPPED for case in ("s12-bf16", "s2-fp32-cpu"))
 
 
 def pytest_addoption(parser):
