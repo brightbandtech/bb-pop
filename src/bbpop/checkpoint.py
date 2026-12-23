@@ -44,7 +44,7 @@ HF = "hf://"
 MODELS = {"bb-dop": "bb-dop.pt", "bb-pop": "bb-pop.pt"}  # model name -> checkpoint file
 # demo/ in the same repo: the 4 input frames of every product for one init, as local stores (<product>.zarr)
 DEMO_INIT = "2026-08-07T00"
-DEMO_STEPS = 4  # 24 h
+DEMO_STEPS = 2  # 12 h
 
 
 def model_path(name: str, weights: str | None = None) -> str:

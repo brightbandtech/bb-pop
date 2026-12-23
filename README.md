@@ -29,8 +29,8 @@ uv run python -m bbpop.forecast --demo --out ./demo_fc
 ```
 
 This downloads the BB-DOP checkpoint (about 1.1 GB) and the input frames for one init (about 130 MB) from Hugging Face,
-then forecasts 24 h from 2026-08-07T00, when Typhoon Dolphin was near Okinawa; no observation stores or Arraylake
-account are needed. It takes about 4 minutes on a 48-core CPU. Add `--steps 12` for 3 days, or
+then forecasts 12 h from 2026-08-07T00, when Typhoon Dolphin was near Okinawa; no observation stores or Arraylake
+account are needed. It takes a few minutes on a laptop. Add `--steps 12` for 3 days, or
 `--model bb-pop --members 4` for an ensemble (GPU recommended).
 
 ## Run a forecast
