@@ -17,10 +17,11 @@ uv sync                      # Python 3.12, torch 2.9 (CUDA 12.8 wheels on Linux
 uv run arraylake auth login  # the observation stores are read from Arraylake (an Earthmover account); not for --demo
 ```
 
-The models run on a CUDA GPU (bf16, compiled `flex_attention`; a 10-day BB-DOP forecast takes about a minute end to
-end on an H100) or on the CPU (float32, exact attention; about 25 minutes on 48 cores). GPU and CPU forecasts agree
-to about 1 % of the 12 h forecast error. On the GPU, BB-POP runs `--chunk` members together (default 4), at about
-8 GB of GPU memory per member: about 40 GB for the default, or use `--chunk 1` on a 16 GB GPU.
+The models run on a CUDA GPU (bf16, compiled `flex_attention`) or on the CPU (float32, exact attention). A 10-day BB-DOP
+forecast takes about two minutes on an A100, including reading the inputs and writing the output, or about 25 minutes on
+48 CPU cores. GPU and CPU forecasts agree to about 1 % of the 12 h forecast error. On the GPU, BB-POP runs `--chunk`
+members together (default 4), at about 8 GB of GPU memory per member: about 40 GB for the default, or use `--chunk 1` on a
+16 GB GPU.
 
 ## Try the demo
 
