@@ -37,10 +37,10 @@ FORMATS = ("bbdop/1", "bbdop/2")
 CACHE = Path(os.environ.get("BBPOP_CACHE", Path.home() / ".cache" / "bbpop"))
 CHECK_EVERY_S = 24 * 3600  # a cached checkpoint is compared with the remote file at most this often
 
-# The released checkpoints: a Hugging Face model repo, at a fixed revision (pin a commit hash once there is a release).
+# The released checkpoints: a Hugging Face model repo, at the tag of the release.
 # BBPOP_HF_REPO / BBPOP_HF_REVISION override them (read at each call).
 HF_REPO = "brightband/bb-pop"
-HF_REVISION = "main"
+HF_REVISION = "v0.1"
 HF = "hf://"
 MODELS = {"bb-dop": "bb-dop.pt", "bb-pop": "bb-pop.pt"}  # model name -> checkpoint file
 # demo/ in the same repo: the 4 input frames of every product for one init, as local stores (<product>.zarr)
