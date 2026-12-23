@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from bbdop import checkpoint
+from bbpop import checkpoint
 
 
 @pytest.fixture

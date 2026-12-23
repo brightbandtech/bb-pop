@@ -1,11 +1,11 @@
-"""A partial local copy (bbdop.copy) records the frames it holds; reading any other frame raises instead of
+"""A partial local copy (bbpop.copy) records the frames it holds; reading any other frame raises instead of
 returning fill. On a tiny synthetic store (no network)."""
 
 import numpy as np
 import pytest
 import zarr
 
-from bbdop.data import COPIED_FRAMES, ProductStore
+from bbpop.data import COPIED_FRAMES, ProductStore
 
 
 def _store(path, held):
@@ -42,8 +42,8 @@ def test_interrupted_copy_holds_nothing(tmp_path):
 def test_copy_of_a_partial_copy_holds_only_its_frames(tmp_path):
     from types import SimpleNamespace
 
-    from bbdop.copy import copy
-    from bbdop.data import ObservationSource
+    from bbpop.copy import copy
+    from bbpop.data import ObservationSource
 
     _store(tmp_path / "src" / "p.zarr", [["2025-01-01T12:00:00", "2025-01-02T00:00:00"]])  # frames 2..4
     product = SimpleNamespace(name="p", values=(), masked=(), meta=())

@@ -193,7 +193,7 @@ def land_frac_at_reports(rel_lat: np.ndarray, rel_lon: np.ndarray) -> np.ndarray
 
 
 # The published observation stores: one group per product in an Arraylake repo, at a fixed tag.
-INPUTS = "arraylake://brightband/bb-dop-inputs@v1"
+INPUTS = "arraylake://brightband/bb-pop-inputs@v1"
 ARRAYLAKE = "arraylake://"
 SNAPSHOT_ID = re.compile(r"[0-9A-HJKMNP-TV-Z]{20}")  # an icechunk snapshot id (Crockford base32)
 
@@ -248,7 +248,7 @@ class MissingFrames(KeyError):
         self.url, self.first, self.last = url, first, last
 
 
-COPIED_FRAMES = "copied_frames"  # store attribute of a bbdop.copy copy: [[first, last] frame time, ...]
+COPIED_FRAMES = "copied_frames"  # store attribute of a bbpop.copy copy: [[first, last] frame time, ...]
 
 
 class ProductStore:
@@ -262,7 +262,7 @@ class ProductStore:
             raise ValueError(f"{url}: frames are not {FRAME_HOURS}-hourly")
         self.times = t
         self.shape = tuple(self.group["coverage_mask"].shape[1:])
-        held = self.group.attrs.get(COPIED_FRAMES)  # a partial local copy (bbdop.copy): the frame ranges it holds
+        held = self.group.attrs.get(COPIED_FRAMES)  # a partial local copy (bbpop.copy): the frame ranges it holds
         self.held = None if held is None else [tuple(np.datetime64(x, "ns") for x in r) for r in held]
 
     def index_of(self, t) -> int:
@@ -288,7 +288,7 @@ class ProductStore:
                 raise ValueError(
                     f"{self.url} is a partial copy holding frames {spans}; frames "
                     f"{np.datetime64(want[0], 'h')}..{np.datetime64(want[-1], 'h')} are not all in it "
-                    "(copy them with bbdop.copy, or read the source stores)"
+                    "(copy them with bbpop.copy, or read the source stores)"
                 )
 
         arrays = [self.group[k]._async_array for k in names]

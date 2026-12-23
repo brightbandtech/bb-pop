@@ -4,7 +4,7 @@ draws afresh, and a forecast repeats from its seed. No checkpoint needed."""
 import numpy as np
 import pytest
 
-from bbdop.forecast import member_noise, obs_noise_rng
+from bbpop.forecast import member_noise, obs_noise_rng
 
 A, B = np.datetime64("2025-07-01T00"), np.datetime64("2025-07-01T06")
 

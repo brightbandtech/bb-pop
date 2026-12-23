@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import torch
 
-from bbdop.forecast import Forecast, obs_noise_rng, obs_noise_sigma
+from bbpop.forecast import Forecast, obs_noise_rng, obs_noise_sigma
 from conftest import SHIPPED, golden_model
 
 INIT = np.datetime64("2025-07-01T00", "ns")

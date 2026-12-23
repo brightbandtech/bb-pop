@@ -29,15 +29,15 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from bbdop.data import Schema, Stats, statics_fields
-from bbdop.model.net import ModelConfig, Net
+from bbpop.data import Schema, Stats, statics_fields
+from bbpop.model.net import ModelConfig, Net
 
 FORMAT = "bbdop/1"
-CACHE = Path(os.environ.get("BBDOP_CACHE", Path.home() / ".cache" / "bbdop"))
+CACHE = Path(os.environ.get("BBPOP_CACHE", Path.home() / ".cache" / "bbpop"))
 CHECK_EVERY_S = 24 * 3600  # a cached checkpoint is compared with the remote file at most this often
 
 # The released checkpoints: a Hugging Face model repo, at a fixed revision (pin a commit hash once there is a release).
-# BBDOP_HF_REPO / BBDOP_HF_REVISION override them (read at each call).
+# BBPOP_HF_REPO / BBPOP_HF_REVISION override them (read at each call).
 HF_REPO = "brightband/bb-pop"
 HF_REVISION = "main"
 HF = "hf://"
@@ -49,11 +49,11 @@ DEMO_STEPS = 4  # 24 h
 
 def model_path(name: str, weights: str | None = None) -> str:
     """The checkpoint for a model name: `<weights>/<file>` (a directory, gs:// / https:// prefix or hf:// repo; or
-    BBDOP_WEIGHTS), by default the Hugging Face repo HF_REPO at HF_REVISION. Anything else is taken as a path or URL."""
+    BBPOP_WEIGHTS), by default the Hugging Face repo HF_REPO at HF_REVISION. Anything else is taken as a path or URL."""
     if name not in MODELS:
         return name
-    hf = f"{HF}{os.environ.get('BBDOP_HF_REPO', HF_REPO)}@{os.environ.get('BBDOP_HF_REVISION', HF_REVISION)}"
-    base = weights or os.environ.get("BBDOP_WEIGHTS") or hf
+    hf = f"{HF}{os.environ.get('BBPOP_HF_REPO', HF_REPO)}@{os.environ.get('BBPOP_HF_REVISION', HF_REVISION)}"
+    base = weights or os.environ.get("BBPOP_WEIGHTS") or hf
     return f"{base.rstrip('/')}/{MODELS[name]}"
 
 
@@ -63,7 +63,7 @@ def _split_hf(url: str) -> tuple[str, str, str]:
     if len(parts) < 3:
         raise ValueError(f"{url}: expected hf://<org>/<repo>[@<revision>]/<file>")
     repo, _, rev = parts[1].partition("@")
-    return f"{parts[0]}/{repo}", rev or os.environ.get("BBDOP_HF_REVISION", HF_REVISION), "/".join(parts[2:])
+    return f"{parts[0]}/{repo}", rev or os.environ.get("BBPOP_HF_REVISION", HF_REVISION), "/".join(parts[2:])
 
 
 def fetch_hf(url: str, refresh: bool = False) -> Path:
@@ -89,7 +89,7 @@ def fetch_hf(url: str, refresh: bool = False) -> Path:
             repo,
             rev,
             e,
-            "or give --weights / BBDOP_WEIGHTS (a directory, gs:// or https:// prefix holding the checkpoint)",
+            "or give --weights / BBPOP_WEIGHTS (a directory, gs:// or https:// prefix holding the checkpoint)",
         ) from e
 
 
@@ -97,14 +97,14 @@ def fetch_demo(model_url: str | None = None) -> Path:
     """The demo inputs (demo/ of a Hugging Face repo, with config.json for the download count), downloaded into
     the Hugging Face cache; returns the observation root holding <product>.zarr. They come from the repo and
     revision of `model_url` when it is hf://, so the weights and the inputs match; else from the default repo
-    (BBDOP_HF_REPO / BBDOP_HF_REVISION)."""
+    (BBPOP_HF_REPO / BBPOP_HF_REVISION)."""
     from huggingface_hub import snapshot_download
 
     if model_url and model_url.startswith(HF):
         repo, rev, _ = _split_hf(model_url)
     else:
-        repo = os.environ.get("BBDOP_HF_REPO", HF_REPO)
-        rev = os.environ.get("BBDOP_HF_REVISION", HF_REVISION)
+        repo = os.environ.get("BBPOP_HF_REPO", HF_REPO)
+        rev = os.environ.get("BBPOP_HF_REVISION", HF_REVISION)
     try:
         root = Path(snapshot_download(repo, revision=rev, allow_patterns=["config.json", "demo/*"]))
     except _hf_errors() as e:
@@ -113,7 +113,7 @@ def fetch_demo(model_url: str | None = None) -> Path:
             repo,
             rev,
             e,
-            "or choose the repo with --weights hf://<org>/<repo>[@<revision>] or BBDOP_HF_REPO / BBDOP_HF_REVISION",
+            "or choose the repo with --weights hf://<org>/<repo>[@<revision>] or BBPOP_HF_REPO / BBPOP_HF_REVISION",
         ) from e
     if not (root / "demo").is_dir():
         raise RuntimeError(f"the Hugging Face repo {repo} at revision {rev} has no demo/")
@@ -180,7 +180,7 @@ def _remote_version(url: str) -> str | None:
 
 
 def fetch(path_or_url: str, refresh: bool = False) -> Path:
-    """A local file for a path, gs:// URL or http(s) URL, downloaded into BBDOP_CACHE. A cached copy is compared
+    """A local file for a path, gs:// URL or http(s) URL, downloaded into BBPOP_CACHE. A cached copy is compared
     with the remote file at most once a day (CHECK_EVERY_S) and downloaded again when it has changed, or always with
     refresh; offline, the cached copy is used as is. hf:// URLs go through the Hugging Face cache (fetch_hf)."""
     if "://" not in path_or_url:

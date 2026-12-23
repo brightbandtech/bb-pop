@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 import torch
 
-from bbdop.decode import query_names
-from bbdop.forecast import Forecast
+from bbpop.decode import query_names
+from bbpop.forecast import Forecast
 from conftest import SHIPPED, golden_model
 
 INIT = np.datetime64("2025-07-01T00", "ns")

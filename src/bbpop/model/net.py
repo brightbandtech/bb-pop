@@ -25,8 +25,8 @@ import dataclasses
 import torch
 from torch import nn
 
-from bbdop.model.graph import GraphConfig, GraphTransformer
-from bbdop.model.stem import CellAttnStem
+from bbpop.model.graph import GraphConfig, GraphTransformer
+from bbpop.model.stem import CellAttnStem
 
 
 @dataclasses.dataclass
@@ -121,7 +121,7 @@ class Net(nn.Module):
         )
 
     def set_attention(self, mode: str | None) -> None:
-        """ "flex", "blocked", "dense" or None (flex on CUDA, blocked elsewhere); see bbdop.model.graph."""
+        """ "flex", "blocked", "dense" or None (flex on CUDA, blocked elsewhere); see bbpop.model.graph."""
         self.encoder.attention = self.processor.attention = mode
 
     # ---------------------------------------------------------------------------------------------------- E, P

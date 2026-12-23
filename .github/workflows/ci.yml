@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   test:
-    # Lint and unit tests on CPU. The golden and observation-store tests skip without BBDOP_GOLDENS and
+    # Lint and unit tests on CPU. The golden and observation-store tests skip without BBPOP_GOLDENS and
     # Arraylake credentials, so this job needs no secrets.
     runs-on: ubuntu-latest
     timeout-minutes: 30

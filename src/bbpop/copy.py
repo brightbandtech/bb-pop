@@ -1,6 +1,6 @@
 """Copy the observation stores a range of forecasts reads to a local directory.
 
-    uv run python -m bbdop.copy --model bb-dop --year 2025 --out ./obs
+    uv run python -m bbpop.copy --model bb-dop --year 2025 --out ./obs
 
 (from the published stores; `--obs-root` / `--stores` for others), then forecast from the copy with
 `--obs-root ./obs`. A forecast from init T reads frames T - 18 h .. T of every product it takes as input, so
@@ -25,7 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-from bbdop.data import COPIED_FRAMES, FRAME_HOURS, ObservationSource, arrays_read
+from bbpop.data import COPIED_FRAMES, FRAME_HOURS, ObservationSource, arrays_read
 
 HISTORY_FRAMES = 3  # frames before the init a forecast reads (the 4 input frames end at the init)
 
@@ -110,12 +110,12 @@ def copy(model, obs: ObservationSource, out: str, start, end, products=None, wor
 def main(argv=None) -> None:
     import yaml
 
-    from bbdop import checkpoint
+    from bbpop import checkpoint
 
-    ap = argparse.ArgumentParser(prog="python -m bbdop.copy", description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(prog="python -m bbpop.copy", description=__doc__.split("\n\n")[0])
     ap.add_argument("--model", default="bb-dop", help="bb-dop, bb-pop, or a checkpoint path / URL")
     ap.add_argument(
-        "--weights", help="where the checkpoints are, as in bbdop.forecast (default: the Hugging Face release)"
+        "--weights", help="where the checkpoints are, as in bbpop.forecast (default: the Hugging Face release)"
     )
     ap.add_argument("--year", type=int, help="copy what forecasts from every init of this year read")
     ap.add_argument("--start", help="first init time (instead of --year)")
@@ -123,8 +123,8 @@ def main(argv=None) -> None:
     ap.add_argument("--out", required=True, help="local directory: <out>/<product>.zarr")
     ap.add_argument(
         "--obs-root",
-        default=os.environ.get("BBDOP_OBS"),
-        help="source stores (or BBDOP_OBS; default: the published stores)",
+        default=os.environ.get("BBPOP_OBS"),
+        help="source stores (or BBPOP_OBS; default: the published stores)",
     )
     ap.add_argument("--stores", help="YAML {product: store URL}, overriding --obs-root per product")
     ap.add_argument("--products", help="comma-separated products (default: every input product)")

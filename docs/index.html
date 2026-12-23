@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BB-POP · Brightband</title>
+  <meta name="description" content="BB-POP: observation-space weather forecasting from Brightband.">
+  <link rel="icon" href="assets/brightband-symbol-ink.svg">
+  <!-- the card shown when the page is shared; these need the page's full public address -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://brightbandtech.github.io/bb-pop/">
+  <meta property="og:title" content="BB-POP · Brightband">
+  <meta property="og:description" content="BB-POP: observation-space weather forecasting from Brightband.">
+  <meta property="og:image" content="https://brightbandtech.github.io/bb-pop/assets/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="BB-POP, Probabilistic Observation Prediction, beside three globes of predicted satellite observations">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #262620;        /* Matte Black */
+      --stone: #848475;      /* Stone Grey */
+      --alabaster: #dfdecb;  /* Alabaster */
+      --paper: #f6f5ee;      /* a lighter alabaster for the page */
+      --rule: #dcdbcc;
+      --orange: #ff6000;     /* accent: used sparingly */
+      --sans: "Inter", system-ui, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.6 var(--sans); }
+    a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    a:hover { text-decoration-color: var(--orange); }
+
+    /* hero: the sky gradient and the arc */
+    .hero {
+      position: relative; overflow: hidden; min-height: 480px; color: var(--alabaster);
+      background: linear-gradient(180deg,
+        #23518f 0%, #2f63aa 22%, #487ec3 44%, #79a4cf 60%, #b6c3ca 67%, #e2c7a6 71.5%,
+        #f4b47c 75%, #e58e63 77.5%, #c47e6c 80%, #e9a676 83.5%, #d6b294 88%, #a9acad 94%, #8d9db0 100%);
+    }
+    .arc { position: absolute; left: 0; right: 0; top: 72%; width: 100%; height: 28%; }
+    .wrap { position: relative; max-width: 760px; margin: 0 auto; padding: 0 24px; }
+    .top { display: flex; justify-content: space-between; align-items: center; padding-top: 28px; }
+    .top img { height: 22px; display: block; }
+    .lede { padding: 44px 0 0; max-width: 640px; }
+    h1 { font-weight: 500; font-size: clamp(48px, 9vw, 88px); line-height: .95; letter-spacing: -.03em; margin: 0 0 14px; }
+    .lede p { font-size: 22px; line-height: 1.3; margin: 0; color: #f3f2e6; letter-spacing: -.005em; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px; }
+    .btn { font: 500 14px/1 var(--sans); padding: 12px 18px; border-radius: 999px; text-decoration: none;
+           border: 1px solid rgba(223,222,203,.7); color: var(--alabaster); }
+    .btn.primary { background: var(--alabaster); color: var(--ink); border-color: var(--alabaster); }
+
+    /* body */
+    main .wrap { max-width: 760px; }
+    section { padding: 72px 0 0; }
+    h2 { font: 500 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--stone); margin: 0 0 18px; }
+    .big { font-size: 26px; line-height: 1.35; letter-spacing: -.01em; margin: 0 0 14px; }
+    section > p:not(.big) { margin: 0 0 14px; color: #4a4a40; }
+    section > .code + p { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--stone); }
+    .variants { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 24px; }
+    .variants svg { display: block; width: 100%; height: auto; margin: 0 0 14px; }
+    .variants h3 { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
+    .variants p { margin: 0; font-size: 15px; color: #4a4a40; }
+    main { overflow-x: clip; }
+    figure { margin: 0 0 32px; }
+    p + figure, p + .pair { margin-top: 32px; }
+    figure img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--rule);
+                 border-radius: 12px; padding: 12px; }
+    figure img { cursor: zoom-in; }
+    figure img.flow { background: #262620; }
+    figure img.mosaic { background: #101418; }
+    .lightbox { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+                padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+                         max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+                background: rgba(38, 38, 32, .82); cursor: zoom-out; }
+    .lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; border-radius: 10px;
+                    padding: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+    .lightbox[hidden] { display: none; }
+    figcaption { margin-top: 10px; font-size: 14px; line-height: 1.5; color: #4a4a40; max-width: 760px; }
+    figcaption b { font-weight: 600; color: var(--ink); }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; margin: 0 0 32px; }
+    .pair figure { margin: 0; min-width: 0; }
+    pre { background: var(--ink); color: var(--alabaster); border-radius: 12px; padding: 18px 20px; overflow-x: auto;
+          font: 400 14px/1.6 var(--mono); margin: 0; }
+    pre .c { color: var(--stone); }
+    .code { position: relative; }
+    .code pre { padding-right: 56px; }
+    .copy { position: absolute; top: 10px; right: 10px; display: flex; align-items: center; gap: 6px; height: 32px;
+            padding: 0 9px; border-radius: 8px; border: 1px solid rgba(223,222,203,.25); background: transparent;
+            color: var(--alabaster); font: 500 12px/1 var(--mono); cursor: pointer; opacity: .75; }
+    .copy:hover, .copy:focus-visible { opacity: 1; border-color: rgba(223,222,203,.6); }
+    .copy svg { width: 15px; height: 15px; }
+    .copy .done { display: none; }
+    .copy.copied .done { display: inline; }
+    .copy.copied .icon { display: none; }
+    sup { line-height: 0; }
+    .mark { text-decoration: none; padding: 0 2px; }
+    .notes { margin: 72px 0 0; font-size: 13px; line-height: 1.6; color: var(--stone); }
+    footer { margin-top: 48px; border-top: 1px solid var(--rule); }
+    footer .wrap { max-width: 760px; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+                   padding-top: 24px; padding-bottom: 40px; font-size: 13px; color: var(--stone); }
+    footer img { height: 22px; display: block; }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 0 16px; }
+      .hero { min-height: 389px; }
+      .top { padding-top: 20px; }
+      .top img { height: 18px; }
+      .lede { padding-top: 28px; }
+      h1 { font-size: 44px; margin-bottom: 10px; }
+      .lede p { font-size: 18px; }
+      .buttons { gap: 8px; margin-top: 24px; }
+      .btn { font-size: 13px; padding: 11px 14px; }
+      .variants, .pair { grid-template-columns: 1fr; }
+      figure img { padding: 6px; }
+      .big { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <svg class="arc" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 190 Q 420 -40 815 60" fill="none" stroke="#dfdecb" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      <path d="M815 60 Q 930 88 1000 120" fill="none" stroke="#dfdecb" stroke-opacity=".35" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div class="wrap">
+      <div class="top">
+        <a href="https://www.brightband.com"><img src="assets/brightband-logo-alabaster.svg" alt="Brightband"></a>
+      </div>
+      <div class="lede">
+        <h1>BB-POP</h1>
+        <p>Probabilistic Observation Prediction</p>
+        <div class="buttons">
+          <a class="btn primary" href="https://github.com/brightbandtech/bb-pop">Code on GitHub</a>
+          <a class="btn" href="https://huggingface.co/brightband/bb-pop">Weights on Hugging Face</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <section>
+        <h2>Try it</h2>
+<div class="code">
+<pre id="demo-cmd"><span class="c"># a 24-hour forecast from the demo inputs, no accounts needed</span>
+git clone https://github.com/brightbandtech/bb-pop && cd bb-pop
+uv sync
+uv run python -m bbpop.forecast --demo --out ./demo_fc</pre>
+          <button class="copy" type="button" aria-label="Copy commands" data-target="demo-cmd">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+            <span class="done">Copied</span>
+          </button>
+        </div>
+        <p>Inputs for January 2025 to September 2026 are also available; see the
+          <a href="https://github.com/brightbandtech/bb-pop#input-data">README</a>.</p>
+      </section>
+
+      <section>
+        <h2>Overview</h2>
+        <p class="big">BB-POP is Brightband's open-source Direct Observation Prediction (DOP) weather model.</p>
+        <p>DOP models<sup><a class="mark" id="dop-ref" href="#dop-note" aria-label="Footnote: other DOP models">†</a></sup>
+          are unique in that they learn to forecast the weather using <em>only observations</em>.
+          Because they don't rely on the physical models underlying ERA5, IFS, or GFS, they offer a radically simpler and
+          potentially more scalable approach to weather forecasting.</p>
+        <p>There are two variants of the model:</p>
+        <div class="variants">
+          <div>
+            <svg viewBox="0 0 280 100" aria-hidden="true">
+              <line x1="0" y1="99" x2="280" y2="99" stroke="#dcdbcc"/>
+              <path d="M6 62C60 62 80 34 130 42S210 66 274 40" fill="none" stroke="#262620" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="6" cy="62" r="4" fill="#262620"/>
+            </svg>
+            <h3>BB-DOP</h3>
+            <p>Deterministic. One forecast per initialization.</p>
+          </div>
+          <div>
+            <svg viewBox="0 0 280 100" aria-hidden="true">
+              <line x1="0" y1="99" x2="280" y2="99" stroke="#dcdbcc"/>
+              <g fill="none" stroke="#848475" stroke-width="1.2" stroke-linecap="round" opacity=".75">
+                <path d="M6 62C60 61 80 28 130 30S210 40 274 8"/>
+                <path d="M6 62C60 61 80 30 130 34S210 52 274 18"/>
+                <path d="M6 62C60 62 80 33 130 38S210 54 274 28"/>
+                <path d="M6 62C60 62 80 36 130 45S210 70 274 50"/>
+                <path d="M6 62C60 62 80 38 130 49S210 78 274 62"/>
+                <path d="M6 62C60 63 80 41 130 53S210 80 274 74"/>
+                <path d="M6 62C60 63 80 44 130 58S210 92 274 86"/>
+              </g>
+              <path d="M6 62C60 62 80 34 130 42S210 66 274 40" fill="none" stroke="#262620" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="6" cy="62" r="4" fill="#262620"/>
+            </svg>
+            <h3>BB-POP</h3>
+            <p>Probabilistic. Generates ensemble forecasts.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Data and model</h2>
+        <figure>
+          <img class="flow" src="assets/figures/obs_flow.webp" width="1600" height="854" loading="lazy" alt="Diagram: stacks of observation globes, satellite and in situ, flow into a BB-POP box and out to stacks of complete predicted fields of the same observation types">
+          <figcaption><b>Observations in, observations out.</b> BB-POP reads 24 hours of satellite and in situ
+            observations and predicts every observation type, everywhere, at future 6-hour steps. Shown: the latest
+            6 hours of inputs, and one ensemble member's predictions 6 hours later.</figcaption>
+        </figure>
+        <figure>
+          <img class="mosaic" src="assets/figures/obs_inputs_15types.webp" width="1600" height="1074" loading="lazy" alt="Fifteen globes, one per observation type: microwave and infrared sounders, geostationary imagers, wind and scatterometer products, radio occultation, radiosondes, aircraft, surface stations, and ships and buoys">
+          <figcaption><b>The 15 observation types BB-POP reads</b>, gridded to 1.5° over 24 hours.
+            BB-POP is built on observations from the
+            <a href="https://nnja-ai.readthedocs.io/en/latest/">NNJA-AI observational archive</a>, a
+            collaboration between Brightband and NOAA. The observations consist primarily of satellite data (microwave,
+            infrared, GNSS-RO, etc.) but also include a wide range of in situ observations from balloons, aircraft,
+            ships, buoys, and surface stations.</figcaption>
+        </figure>
+      </section>
+
+      <section>
+        <h2>Forecast skill</h2>
+        <p>Below we evaluate the forecast skill of BB-DOP and BB-POP against radiosonde observations from the test year,
+          2026. Both models are decoded onto a 1.5-degree output in a "station-agnostic" way, so that their gridded output
+          can be compared directly with other gridded forecasts (GFS, IFS, etc.).</p>
+        <figure>
+          <img src="assets/figures/skill_bbpop_rmse.webp" width="2000" height="614" loading="lazy" alt="BB-DOP RMSE against radiosondes for T850, T500, U500 and U250, compared with GFS, IFS HRES and AIFS-Single, out to 15 days">
+          <figcaption><b>BB-DOP.</b> RMSE against radiosondes for 129 forecasts from January 1, 2026 to September 14, 2026,
+            compared with GFS, IFS HRES and AIFS-Single. We use 1.5°-coarsened versions of GFS, IFS, and AIFS-Single,
+            because the smoothing generally improves these metrics slightly relative to the original 0.25° versions.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/figures/skill_bbpop_rmse.webp" width="2000" height="605" loading="lazy" alt="BB-POP ensemble-mean RMSE against radiosondes, compared with the GEFS, IFS ensemble and WeatherNext 2 ensemble means">
+          <figcaption><b>BB-POP.</b> Ensemble-mean RMSE (64 members) on the same forecasts, compared with the GEFS,
+            IFS ensemble and WeatherNext 2 ensemble means, also coarsened to 1.5°.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/figures/skill_bbpop_ssr.webp" width="2000" height="643" loading="lazy" alt="BB-POP spread/skill ratio against radiosondes by lead time">
+          <figcaption><b>BB-POP calibration.</b> Spread/skill ratio, verified on radiosonde observations and accounting for
+            radiosonde measurement error. 1 is a well-calibrated ensemble. For these variables, we find that BB-POP is
+            under-dispersed, especially in the first few days.</figcaption>
+        </figure>
+      </section>
+
+      <section>
+        <h2>Ensemble forecasts</h2>
+        <p>Below we look at some of the ensemble forecasts from BB-POP. We find that BB-POP produces reasonably well
+          calibrated spread for tropical cyclone tracks, and spread similar to other leading ensembles for two high-impact
+          weather events in 2026.</p>
+        <div class="pair">
+          <figure>
+            <img src="assets/figures/tc_erin_map.webp" width="1200" height="1108" loading="lazy" alt="Map of Hurricane Erin track forecasts: 64 BB-POP members, their mean and the best track">
+            <figcaption><b>Hurricane Erin</b>, forecast from 2025-08-13 00Z: 64 BB-POP members, their mean and the
+              best track. 2025 was the model's validation year, not a held-out test year.</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/figures/tc_err_spread_2026.webp" width="1200" height="1108" loading="lazy" alt="Tropical-cyclone track error of the BB-POP ensemble mean and ensemble spread by lead time, 2026">
+            <figcaption><b>Tropical cyclone track error and spread.</b> Error of the BB-POP ensemble mean (solid) and ensemble spread
+              (dashed), 12 storms and 36 forecasts in 2026.</figcaption>
+          </figure>
+        </div>
+        <figure>
+          <img src="assets/figures/events_2026_top2.webp" width="1400" height="1149" loading="lazy" alt="Forecasts of two 2026 events from BB-POP, WeatherNext 2, IFS-ENS, AIFS-ENS and GEFS at lead times out to 14 days, against ERA5">
+          <figcaption><b>Two high-impact events of 2026.</b> Top: the late-January US winter storm and Arctic outbreak
+            (2-m temperature anomaly on January 25). Bottom: the late-June central Europe heatwave (June 27). Each
+            column of dots is one ensemble's forecast of the regional mean anomaly from one initialization, with the bar
+            at the median; the black line is ERA5. Read left to right: as the event gets closer, each ensemble should
+            narrow and move toward what happened (the black line). BB-POP picks up the US cold about 6 days out, along with the other
+            ensembles, and the European heat about 7 days out.</figcaption>
+        </figure>
+      </section>
+
+      <section>
+        <h2>Decoding to new observation types</h2>
+        <p>BB-DOP and BB-POP use a latent-space rollout, and that latent space was learned using only observations. As a
+          simple way to understand what information is present in that latent, below we decode to three observation types
+          that were not used to train either model: ground station GNSS measurements of integrated water vapor, ground
+          station rain gauges, and the IMERG precipitation dataset.</p>
+        <figure>
+          <img src="assets/figures/water_vapor_gnss.webp" width="2000" height="772" loading="lazy" alt="Global total column water vapor decoded from the BB-DOP latent state, beside ERA5, with GNSS ground station locations">
+          <figcaption><b>Total column water vapor.</b> Left: the BB-DOP analysis for 2026-08-15 00Z, decoded at every
+            1.5° grid cell by a linear probe trained only on 2025 daily water vapor from about 1,400 ground-based GNSS
+            stations (Nevada Geodetic Laboratory); BB-DOP itself never trained on ground-based GNSS. Points mark
+            typical station locations. Right: ERA5 at the same time,
+            for comparison only; ERA5 is never used in training. Both panels share one color scale.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/figures/rain_gauges_eastern_us.webp" width="1400" height="1333" loading="lazy" alt="Eastern US rain from rain gauges, the BB-POP 64-member mean decoded to rain rate, and the probability of at least 1 mm/h, at lead 0 through 3 days">
+          <figcaption><b>Eastern US rain, decoded to rain gauges.</b> A 64-member BB-POP ensemble started 2026-05-19
+            00Z, from lead 0 (analysis) to 3 days. Each member's latent state is decoded to rain rate at every 1.5° grid
+            cell with a linear probe trained on 2025 hourly rain gauges (NOAA GHCNh and USCRN); BB-POP itself never
+            trained on rain gauges. Left: the gauges, averaged over 21Z–03Z. Middle: the 64-member mean. Right: each
+            member's estimated probability of ≥ 1 mm/h, averaged over the ensemble, with gauges at ≥ 1 mm/h as blue dots. A single gauge is much noisier than
+            a grid-cell average, so the decoded amounts are smoother and lighter than the heaviest gauge readings.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/figures/rain_imerg_global.webp" width="2000" height="1059" loading="lazy" alt="Global rain from IMERG, the BB-POP 64-member mean decoded to rain rate, and the probability of at least 1 mm/h, at lead 0 and 3 days">
+          <figcaption><b>Global rain, checked against IMERG.</b> The same ensemble. Top: lead 0 (analysis). Bottom: lead
+            3 days, valid 2026-05-22. The linear probe was fit to 2025 IMERG Late; 2026 was held out. Left: IMERG.
+            Middle: the 64-member mean. Right: each member's estimated probability of ≥ 1 mm/h,
+            averaged over the ensemble, outlined in blue where IMERG is
+            ≥ 1 mm/h. Rain rate averaged over 21Z–03Z at 1.5°. Latitudes beyond ±60°, outside the probe's training
+            range, are greyed out.</figcaption>
+        </figure>
+      </section>
+
+      <section>
+        <h2>Get in touch</h2>
+        <p>We are excited to see what the community can do with the open-source release of BB-POP and BB-DOP.
+          Please get in touch at <a href="mailto:hello@brightband.com">hello@brightband.com</a> if you have any questions
+          or feedback.</p>
+        <p>Also note that while this release is targeting the research community, Brightband runs more capable DOP and AIWP
+          models operationally, and we can adapt our models to custom use cases. Please get in touch at
+          <a href="mailto:hello@brightband.com">hello@brightband.com</a> if you'd like to learn more.</p>
+      </section>
+
+      <p class="notes" id="dop-note"><a class="mark" href="#dop-ref" aria-label="Back to the text">†</a> Other global weather models that learn
+        to predict only from observations include
+        <a href="https://arxiv.org/abs/2412.15687">GraphDOP</a> (2024),
+        <a href="https://arxiv.org/abs/2605.06337">Earth-o1</a> (2026),
+        <a href="https://arxiv.org/abs/2606.19093">AIFS-DOP</a> (2026),
+        <a href="https://arxiv.org/abs/2607.14196">OCELOT</a> (2026) and
+        <a href="https://arxiv.org/abs/2611.18393">WeatherDreamer</a> (2026).</p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <img src="assets/brightband-symbol-ink.svg" alt="Brightband">
+      <a href="https://www.brightband.com">brightband.com</a>
+    </div>
+  </footer>
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Enlarged figure">
+    <img alt="">
+  </div>
+  <script>
+    // click a figure to see it larger; click anywhere or press Escape to close
+    const box = document.getElementById("lightbox");
+    const boxImg = box.querySelector("img");
+    let opener = null;
+    const closeBox = () => { box.hidden = true; document.body.style.overflow = ""; opener?.focus(); };
+    document.querySelectorAll("figure img").forEach((img) => {
+      img.tabIndex = 0;
+      const open = () => {
+        opener = img; boxImg.src = img.src; boxImg.alt = img.alt;
+        boxImg.style.background = getComputedStyle(img).backgroundColor;
+        box.hidden = false; document.body.style.overflow = "hidden";
+      };
+      img.addEventListener("click", open);
+      img.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    });
+    box.addEventListener("click", closeBox);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) closeBox(); });
+
+    document.querySelectorAll(".copy").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const pre = document.getElementById(btn.dataset.target);
+        // copy the commands only, without the comment line
+        const text = [...pre.childNodes].filter((n) => !(n.classList && n.classList.contains("c")))
+          .map((n) => n.textContent).join("").trim();
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(pre);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          return;
+        }
+        btn.classList.add("copied");
+        setTimeout(() => btn.classList.remove("copied"), 1500);
+      });
+    });
+  </script>
+</body>
+</html>

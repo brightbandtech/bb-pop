@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from bbdop import channels
+from bbpop import channels
 from conftest import SHIPPED, golden_index, golden_model
 
 

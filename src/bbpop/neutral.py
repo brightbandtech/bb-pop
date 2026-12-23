@@ -30,7 +30,7 @@ from collections.abc import Callable
 
 import numpy as np
 
-from bbdop.data import land_frac
+from bbpop.data import land_frac
 
 MEAN = "mean"
 
@@ -256,7 +256,7 @@ def frame_meta(schema, stats, statics, grid_shape, valid_time) -> np.ndarray:
     """(M, H, W) float32 normalised meta of a forecast frame at `valid_time`: every cell's observation at the frame
     time and the cell centre (relative_time 0.5, relative position 0; each group's time 0.5 and position the training
     mean; no sonde drift), query channels from the neutral table, everything else normalised 0."""
-    from bbdop.data import grid
+    from bbpop.data import grid
 
     lat, lon = (np.asarray(a, np.float64) for a in grid(tuple(grid_shape)))
     lat2, lon2 = np.meshgrid(lat, lon, indexing="ij")
