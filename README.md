@@ -48,7 +48,7 @@ uv run python -m bbpop.forecast --model bb-dop --init 2025-07-01T00 --steps 40 -
 | `--products` | every forecast product | comma-separated, e.g. `upper,surface` |
 | `--precision` | bf16 on CUDA, fp32 on CPU | as the models were trained and tested |
 | `--chunk` | 4 | members run together on the GPU |
-| `--obs-root`, `--stores` | the published stores | other observation stores (see [Input data](#input-data)) |
+| `--obs-root`, `--stores` | the published stores | read other stores, such as a [local copy](#input-data); see `--help` |
 | `--save-latents` | off | also write `latents.pt`, for point decodes later |
 
 This writes `./fc/<product>.zarr`, one per forecast product, with dims `(member, time, latitude, longitude)` =
@@ -74,9 +74,6 @@ For many forecasts, copy the data locally first:
 uv run python -m bbpop.copy --model bb-dop --year 2025 --out /data/obs   # about 12 GB; --start / --end for other ranges
 uv run python -m bbpop.forecast --model bb-dop --init 2025-01-01T00 --obs-root /data/obs --out ./fc
 ```
-
-To use other stores, `--obs-root` reads `<root>/<product>.zarr` from a local directory or a `gs://` prefix, or
-`arraylake://<org>/<repo>[@<ref>]`, and `--stores stores.yaml` maps each product to its own store.
 
 ## Python and point decodes
 
