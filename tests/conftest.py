@@ -30,7 +30,7 @@ from bbpop import checkpoint
 GOLDENS = os.environ.get("BBPOP_GOLDENS", "")
 
 # Each shipped model (what `checkpoint.load(name)` downloads) -> its checkpoint's name in the golden bundle.
-SHIPPED = {"bb-dop": "bb-dop", "bb-pop": "bb-pop-r2"}
+SHIPPED = {"bb-dop": "bb-dop-vfix", "bb-pop": "bb-pop-vfix"}
 
 # The regression suite: per shipped model, the 12-step bf16 GPU case (what users run, the longest rollout) and the
 # 2-step CPU case (the CPU's own attention). The other cases (fp32 on the GPU, the 4-step init, the other BB-POP

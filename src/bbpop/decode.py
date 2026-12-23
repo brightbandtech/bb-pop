@@ -162,7 +162,8 @@ def decode_points(
                 z0 = sample_points(zall, torch.as_tensor(k0[sl], device=dev), r, c).float()
                 z1 = sample_points(zall, torch.as_tensor(k1[sl], device=dev), r, c).float()
                 x = torch.cat([(1 - ww) * z0 + ww * z1, torch.as_tensor(q[sl], device=dev)], 1)
-                o = head(x.t()[None, :, :, None].to(dt))[0, :, :, 0].float()  # (n_values, N): 1x1 convs on points
+                # (n_values, N): 1x1 convs on points
+                o = net.decode_inputs(i, x.t()[None, :, :, None].to(dt), torch.round(r))[0, :, :, 0].float()
                 out[mi, sl] = o[cols].t().cpu().numpy()
     if obs_noise:
         from bbpop.forecast import obs_noise_sigma, point_noise_rng

@@ -2,7 +2,7 @@
 
 A checkpoint is a dict (torch.save; loaded with weights_only=True):
 
-  format      "bbdop/1"
+  format      "bbdop/1", or "bbdop/2" with V-wind decoders
   model       name ("BB-DOP" / "BB-POP"), description, probabilistic, training data version, source step
   config      the network's ModelConfig
   weights     state dict (the trained weights)
@@ -32,7 +32,8 @@ import torch
 from bbpop.data import Schema, Stats, statics_fields
 from bbpop.model.net import ModelConfig, Net
 
-FORMAT = "bbdop/1"
+# "bbdop/2" adds the V-wind decoders (config `v_decoders`); "bbdop/1" checkpoints have none.
+FORMATS = ("bbdop/1", "bbdop/2")
 CACHE = Path(os.environ.get("BBPOP_CACHE", Path.home() / ".cache" / "bbpop"))
 CHECK_EVERY_S = 24 * 3600  # a cached checkpoint is compared with the remote file at most this often
 
@@ -226,10 +227,15 @@ def load(path_or_url: str, device: str | torch.device | None = None) -> Model:
     path_or_url = model_path(path_or_url)
     device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
     ck = torch.load(fetch(path_or_url), map_location="cpu", weights_only=True)
-    if ck.get("format") != FORMAT:
-        raise ValueError(f"{path_or_url}: not an {FORMAT} checkpoint")
+    if ck.get("format") not in FORMATS:
+        raise ValueError(f"{path_or_url}: format {ck.get('format')!r} is not one of {FORMATS}")
     c = dict(ck["config"])
     c["groups"] = {int(k): v for k, v in c["groups"].items()}
+    c["v_decoders"] = {int(k): v for k, v in c.get("v_decoders", {}).items()}
+    if bool(c["v_decoders"]) != (ck["format"] == "bbdop/2"):
+        raise ValueError(
+            f"{path_or_url}: a {ck['format']} checkpoint {'with' if c['v_decoders'] else 'without'} V decoders"
+        )
     net = Net(ModelConfig(**c))
     net.load_state_dict(ck["weights"])
     net = net.to(device).eval()
