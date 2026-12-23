@@ -17,9 +17,9 @@ uv sync                      # Python 3.12, torch 2.9 (CUDA 12.8 wheels on Linux
 uv run arraylake auth login  # the observation stores are read from Arraylake (an Earthmover account); not for --demo
 ```
 
-The models run on a CUDA GPU (bf16, compiled `flex_attention`; a 10-day BB-DOP forecast takes about a minute end to
-end on an H100) or on the CPU (float32, exact attention; about 25 minutes on 48 cores). GPU and CPU forecasts agree
-to about 1 % of the 12 h forecast error. On the GPU, BB-POP runs `--chunk` members together (default 4), at about
+The models run on a CUDA GPU (bf16, compiled `flex_attention`) or on the CPU (float32, exact attention). A 10-day BB-DOP
+forecast takes about two minutes on an A100, including reading the inputs and writing the output. GPU and CPU forecasts
+agree to about 1 % of the 12 h forecast error. On the GPU, BB-POP runs `--chunk` members together (default 4), at about
 8 GB of GPU memory per member: about 40 GB for the default, or use `--chunk 1` on a 16 GB GPU.
 
 ## Try the demo
@@ -29,8 +29,8 @@ uv run python -m bbpop.forecast --demo --out ./demo_fc
 ```
 
 This downloads the BB-DOP checkpoint (about 1.1 GB) and the input frames for one init (about 130 MB) from Hugging Face,
-then forecasts 24 h from 2026-08-07T00, when Typhoon Dolphin was near Okinawa; no observation stores or Arraylake
-account are needed. It takes about 4 minutes on a 48-core CPU. Add `--steps 12` for 3 days, or
+then forecasts 12 h from 2026-08-07T00, when Typhoon Dolphin was near Okinawa; no observation stores or Arraylake
+account are needed. It takes a few minutes on a laptop. Add `--steps 12` for 3 days, or
 `--model bb-pop --members 4` for an ensemble (GPU recommended).
 
 ## Run a forecast
@@ -48,7 +48,7 @@ uv run python -m bbpop.forecast --model bb-dop --init 2025-07-01T00 --steps 40 -
 | `--products` | every forecast product | comma-separated, e.g. `upper,surface` |
 | `--precision` | bf16 on CUDA, fp32 on CPU | as the models were trained and tested |
 | `--chunk` | 4 | members run together on the GPU |
-| `--obs-root`, `--stores` | the published stores | other observation stores (see [Input data](#input-data)) |
+| `--obs-root`, `--stores` | the published stores | read other stores, such as a [local copy](#input-data); see `--help` |
 | `--save-latents` | off | also write `latents.pt`, for point decodes later |
 
 This writes `./fc/<product>.zarr`, one per forecast product, with dims `(member, time, latitude, longitude)` =
@@ -59,10 +59,17 @@ the cell centre, by a reference instrument (the "neutral query"; see [`neutral.p
 
 ## Input data
 
-By default a forecast streams the 4 frames it needs (about 35 MB) from the Arraylake repo
-`brightband/bb-pop-inputs` at tag `v1`, which covers inits 2025-01-01T00 … 2026-10-01T00. `--obs-root` reads
-`<root>/<product>.zarr` from a local directory or a `gs://` prefix, or `arraylake://<org>/<repo>[@<ref>]`;
-`--stores stores.yaml` maps each product to its own store. For many forecasts, copy the stores locally first:
+We provide 21 months of observations, already gridded and ready to initialize the models, every 6 hours:
+
+- **Validation:** 2025-01-01 to 2025-12-31
+- **Test:** 2026-01-01 to 2026-10-01
+
+The data is on Arraylake as
+[`brightband/bb-pop-inputs`](https://app.earthmover.io/marketplace/brightband/bb-pop-inputs-gridded-global-observations)
+(tag `v1`). It is a fixed historical dataset. You'll need an [Earthmover account](https://app.earthmover.io) (free, only
+takes a minute).
+
+For many forecasts, copy the data locally first:
 
 ```bash
 uv run python -m bbpop.copy --model bb-dop --year 2025 --out /data/obs   # about 12 GB; --start / --end for other ranges

@@ -148,7 +148,7 @@
       <section>
         <h2>Try it</h2>
 <div class="code">
-<pre id="demo-cmd"><span class="c"># a 24-hour forecast from the demo inputs, no accounts needed</span>
+<pre id="demo-cmd"><span class="c"># a 12-hour forecast from the demo inputs, no accounts needed</span>
 git clone https://github.com/brightbandtech/bb-pop && cd bb-pop
 uv sync
 uv run python -m bbpop.forecast --demo --out ./demo_fc</pre>
@@ -202,6 +202,9 @@ uv run python -m bbpop.forecast --demo --out ./demo_fc</pre>
 
       <section>
         <h2>Data and model</h2>
+        <p>BB-DOP and BB-POP use an encode/process/decode architecture. An encoder maps 24 hours of gridded
+          observations to a latent state, a processor steps that state forward 6 hours at a time, and a set of decoders
+          turns it into predicted observations. The models are fast to run: a 10-day BB-DOP forecast takes about two minutes on an A100 GPU.</p>
         <figure>
           <img class="flow" src="assets/figures/obs_flow.webp" width="1600" height="854" loading="lazy" alt="Diagram: stacks of observation globes, satellite and in situ, flow into a BB-POP box and out to stacks of complete predicted fields of the same observation types">
           <figcaption><b>Observations in, observations out.</b> BB-POP reads 24 hours of satellite and in situ
@@ -225,7 +228,7 @@ uv run python -m bbpop.forecast --demo --out ./demo_fc</pre>
           2026. Both models are decoded onto a 1.5-degree output in a "station-agnostic" way, so that their gridded output
           can be compared directly with other gridded forecasts (GFS, IFS, etc.).</p>
         <figure>
-          <img src="assets/figures/skill_bbpop_rmse.webp" width="2000" height="614" loading="lazy" alt="BB-DOP RMSE against radiosondes for T850, T500, U500 and U250, compared with GFS, IFS HRES and AIFS-Single, out to 15 days">
+          <img src="assets/figures/skill_bbdop_rmse.webp" width="2000" height="614" loading="lazy" alt="BB-DOP RMSE against radiosondes for T850, T500, U500 and U250, compared with GFS, IFS HRES and AIFS-Single, out to 15 days">
           <figcaption><b>BB-DOP.</b> RMSE against radiosondes for 129 forecasts from January 1, 2026 to September 14, 2026,
             compared with GFS, IFS HRES and AIFS-Single. We use 1.5°-coarsened versions of GFS, IFS, and AIFS-Single,
             because the smoothing generally improves these metrics slightly relative to the original 0.25° versions.</figcaption>
