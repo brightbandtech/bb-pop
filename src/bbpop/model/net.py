@@ -10,6 +10,8 @@
               geometry, platform, station elevation, ...), and predicts the product's channels. Grouped products
               (aircraft pressure layers, AMV bands, ship / buoy reports, GNSS-RO heights) decode each group as its
               own observation: at the group's own time and position, its query holding only that group's meta.
+              Products in `v_decoders` have a second decoder for their meridional wind (V), which also reads the
+              latitude; its output replaces the V channels of the first.
 
 Probabilistic model: a noise vector enters every LayerNorm of E (one draw per member, held for the forecast) and of
 P (a fresh draw per member and step) through conditional scale and shift maps. The decoder has no noise.
@@ -23,6 +25,7 @@ from __future__ import annotations
 import dataclasses
 
 import torch
+import torch.nn.functional as F
 from torch import nn
 
 from bbpop.model.graph import GraphConfig, GraphTransformer
@@ -59,6 +62,9 @@ class ModelConfig:
     stem_queries: int = 8
     e_noise_dim: int = 0
     p_noise_dim: int = 0
+    # Products with a V-wind decoder: {product index: its product-local V columns, in the decoder's output order}.
+    v_decoders: dict = dataclasses.field(default_factory=dict)
+    v_hidden: int = 512
 
     @property
     def n_context(self) -> int:
@@ -68,6 +74,21 @@ class ModelConfig:
     def needs_extra_step(self) -> bool:
         """A product whose window reaches past its frame time needs z one step beyond the last forecast frame."""
         return any(r[-1] > -self.frame_hours for r in self.position)
+
+
+class VDecoder(nn.Module):
+    """A product's V-wind channels from its decoder input x = [z, query] (..., C) and s = sin(latitude) (..., 1):
+    a two-layer MLP on [x, z s, s]."""
+
+    def __init__(self, n_in: int, n_z: int, hidden: int, n_out: int):
+        super().__init__()
+        self.n_z = n_z
+        self.hidden = nn.Linear(n_in + n_z + 1, hidden)
+        self.output = nn.Linear(hidden, n_out)
+
+    def forward(self, x, s):
+        s = s.to(x.dtype)
+        return self.output(F.gelu(self.hidden(torch.cat([x, x[..., : self.n_z] * s, s], -1)))).float()
 
 
 class Net(nn.Module):
@@ -118,6 +139,12 @@ class Net(nn.Module):
                 nn.Conv2d(cfg.head_hidden, max(len(p["values"]), 1), 1),
             )
             for i, p in enumerate(cfg.products)
+        )
+        self.v_decoders = nn.ModuleDict(
+            {
+                str(i): VDecoder(cfg.head_dim + len(self.q_sel[i]), cfg.head_dim, cfg.v_hidden, len(cols))
+                for i, cols in cfg.v_decoders.items()
+            }
         )
 
     def set_attention(self, mode: str | None) -> None:
@@ -183,7 +210,19 @@ class Net(nn.Module):
             zp = torch.where((u >= j)[:, None], (1 - w2) * z + w2 * z_next, zp)
         sel = self.q_sel[i]
         q = kf.index_select(1, torch.tensor(sel, device=kf.device)) if sel else kf[:, :0]
-        return self.decoders[i](torch.cat([zp, q.to(zp.dtype)], 1))
+        rows = torch.arange(zp.shape[2], device=zp.device)
+        return self.decode_inputs(i, torch.cat([zp, q.to(zp.dtype)], 1), rows)
+
+    def decode_inputs(self, i, x, rows):
+        """Product i's channels (B, C, N, W) from its decoder's input x = [z, query] (B, Cin, N, W); rows (N,): the
+        grid row of each x[:, :, n], whose latitude the V-wind decoder reads (the nearest row, for a point)."""
+        o = self.decoders[i](x)
+        if i not in self.cfg.v_decoders:
+            return o
+        lat = 90.0 - rows.float() * (180.0 / (self.cfg.grid_shape[0] - 1))
+        s = torch.sin(torch.deg2rad(lat)).view(1, -1, 1, 1).expand(x.shape[0], -1, x.shape[3], 1)
+        v = self.v_decoders[str(i)](x.movedim(1, -1), s).movedim(-1, 1)
+        return o.index_copy(1, torch.tensor(self.cfg.v_decoders[i], device=x.device), v.to(o.dtype))
 
     def _decode_groups(self, i, j, z_prev, z, z_next, kf, meta, group_cols, group_meta):
         """Product i's channels, each group decoded as its own observation: the cell's time / position replaced by
