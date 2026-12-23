@@ -1,26 +1,26 @@
 """Run a forecast from the gridded observation stores.
 
-    uv run python -m bbdop.forecast --model bb-dop --init 2025-07-01T00 --steps 40 --out ./fc
+    uv run python -m bbpop.forecast --model bb-dop --init 2025-07-01T00 --steps 40 --out ./fc
 
-Observations come from the published stores (`bbdop.data.INPUTS`, an Arraylake repo) unless `--obs-root` (a local
+Observations come from the published stores (`bbpop.data.INPUTS`, an Arraylake repo) unless `--obs-root` (a local
 copy, gs:// prefix or other Arraylake repo) or `--stores stores.yaml` (per-product URLs) says otherwise. Reads the 4
 frames ending at the init time (init - 18 h .. init) of every product, encodes them into the latent
 state, steps it `steps` times 6 h, and writes the gridded forecast of every trained product to
 `<out>/<product>.zarr`: dims (member, time, latitude, longitude), one variable per channel, physical units
-(channels.yaml). Every forecast frame is decoded with the neutral query (`bbdop.neutral`): each cell's
+(channels.yaml). Every forecast frame is decoded with the neutral query (`bbpop.neutral`): each cell's
 observation at the frame time and the cell centre, by a reference instrument. Each frame is written as soon as
 it is decoded, so memory does not grow with members or steps. `--save-latents` also writes `<out>/latents.pt`, from
 which `Forecast.load` decodes anywhere later (`Forecast.decode`); it keeps every latent in memory until the end.
 
 From Python:
 
-    from bbdop import checkpoint, forecast
-    from bbdop.data import ObservationSource
+    from bbpop import checkpoint, forecast
+    from bbpop.data import ObservationSource
     model = checkpoint.load("bb-pop")  # the released checkpoint; or a path or URL
     forecast.write(model, ObservationSource(), "2025-07-01T00", 8, "./fc", members=4)  # as the CLI: <product>.zarr
     fc = forecast.run(model, ObservationSource(), "2025-07-01T00", n_steps=8, members=4)  # published stores
     fc.to_xarray()["upper"]                                    # gridded, neutral query
-    fc.decode("surface", lat, lon, time, SELV=elev_km)         # any points, see bbdop.decode
+    fc.decode("surface", lat, lon, time, SELV=elev_km)         # any points, see bbpop.decode
 """
 
 from __future__ import annotations
@@ -35,9 +35,9 @@ from typing import Self
 import numpy as np
 import torch
 
-from bbdop import channels, neutral
-from bbdop.checkpoint import Model
-from bbdop.data import (
+from bbpop import channels, neutral
+from bbpop.checkpoint import Model
+from bbpop.data import (
     FRAME_HOURS,
     MissingFrames,
     ObservationSource,
@@ -259,12 +259,12 @@ class Forecast:
         noise_seed=None,
         **meta,
     ) -> dict[str, np.ndarray]:
-        """`product`'s channels at points: {channel: (members, N)} in physical units. See bbdop.decode.
+        """`product`'s channels at points: {channel: (members, N)} in physical units. See bbpop.decode.
         obs_noise: add BB-POP's observation noise, sigma = per-report sigma / sqrt(n_reports) (scalar or (N,);
         default 1: each point one report), drawn from (noise_seed, default the forecast's seed; member; the query's
         product, positions and times): repeating a query repeats its noise, and a channel's noise at a point does
         not depend on `group`."""
-        from bbdop.decode import decode_points
+        from bbpop.decode import decode_points
 
         return decode_points(
             self,
@@ -342,7 +342,7 @@ def _datasets(model: Model, init_time, frames, times, products, n_reports, noise
     None: no observation noise was added."""
     import xarray as xr
 
-    from bbdop.data import grid
+    from bbpop.data import grid
 
     schema, stats = model.schema, model.stats
     products = list(products or model.output_products)
@@ -629,14 +629,14 @@ def _hour(t: str) -> np.datetime64 | None:
 def main(argv=None) -> None:
     import yaml
 
-    from bbdop import checkpoint
+    from bbpop import checkpoint
 
-    ap = argparse.ArgumentParser(prog="python -m bbdop.forecast", description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(prog="python -m bbpop.forecast", description=__doc__.split("\n\n")[0])
     ap.add_argument("--model", default="bb-dop", help="bb-dop, bb-pop, or a checkpoint path / URL")
     ap.add_argument(
         "--weights",
         help="directory, gs:// / https:// prefix or hf://<org>/<repo>[@<revision>] holding bb-dop.pt / bb-pop.pt "
-        "(or BBDOP_WEIGHTS; default: the Hugging Face release)",
+        "(or BBPOP_WEIGHTS; default: the Hugging Face release)",
     )
     ap.add_argument("--init", help="init time, e.g. 2025-07-01T00 (00/06/12/18 UTC)")
     ap.add_argument("--steps", type=int, default=None, help="6 h steps (default 40 = 10 days; --demo: 4)")
@@ -650,7 +650,7 @@ def main(argv=None) -> None:
     ap.add_argument(
         "--obs-root",
         help="observation stores: a local copy, gs:// prefix or arraylake://<org>/<repo>[@<ref>] "
-        "(or BBDOP_OBS; default: the published stores)",
+        "(or BBPOP_OBS; default: the published stores)",
     )
     ap.add_argument("--stores", help="YAML {product: store URL}, overriding --obs-root per product")
     ap.add_argument("--members", type=int, default=None, help="ensemble members (probabilistic models; default 1)")
@@ -681,7 +681,7 @@ def main(argv=None) -> None:
         if a.stores:
             with open(a.stores) as fh:
                 stores = yaml.safe_load(fh)
-        obs = ObservationSource(a.obs_root or os.environ.get("BBDOP_OBS"), stores)
+        obs = ObservationSource(a.obs_root or os.environ.get("BBPOP_OBS"), stores)
     if a.steps is None:
         a.steps = 40
     if a.steps < 1:

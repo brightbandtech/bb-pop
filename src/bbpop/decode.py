@@ -9,7 +9,7 @@ point and blended to its valid time, that product's query meta]. This runs exact
           [T - 3 h, T + 3 h) window holds it (so valid times start at init + 3 h, frame 1's window);
           relative_latitude / relative_longitude (where the query has them) from the offset to the nearest cell
           centre; any other channel from the keyword arguments in the store's raw units (channels.yaml: SELV in km,
-          angles as sin / cos, flags 0 / 1), else the neutral query (`bbdop.neutral`), else the training mean.
+          angles as sin / cos, flags 0 / 1), else the neutral query (`bbpop.neutral`), else the training mean.
 
     out = fc.decode("surface", lat=[40.0], lon=[-105.3], time=np.datetime64("2025-07-02T12"), SELV=[1.65])
     out["TMDB"]     # (members, 1) K
@@ -24,9 +24,9 @@ from __future__ import annotations
 import numpy as np
 import torch
 
-from bbdop import channels
-from bbdop import neutral as neutral_query
-from bbdop.model.net import sample_points
+from bbpop import channels
+from bbpop import neutral as neutral_query
+from bbpop.model.net import sample_points
 
 WINDOW_START_H = -3.0  # frame T holds observations in [T - 3 h, T + 3 h)
 
@@ -149,7 +149,7 @@ def decode_points(
     w = (u - k0).astype(np.float32)
     sel = list(range(fc.members) if members is None else members)
     out = np.empty((len(sel), n, len(cols)), np.float32)
-    from bbdop.forecast import _autocast
+    from bbpop.forecast import _autocast
 
     with torch.no_grad(), _autocast(dev, fc.precision):
         for mi, m in enumerate(sel):
@@ -165,7 +165,7 @@ def decode_points(
                 o = head(x.t()[None, :, :, None].to(dt))[0, :, :, 0].float()  # (n_values, N): 1x1 convs on points
                 out[mi, sl] = o[cols].t().cpu().numpy()
     if obs_noise:
-        from bbdop.forecast import obs_noise_sigma, point_noise_rng
+        from bbpop.forecast import obs_noise_sigma, point_noise_rng
 
         sig = obs_noise_sigma(model, np.broadcast_to(n_reports, (n,)), vidx).T  # (N, C)
         seed = fc.seed if noise_seed is None else noise_seed

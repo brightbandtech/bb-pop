@@ -5,7 +5,7 @@ import pytest
 import torch
 import xarray as xr
 
-from bbdop.forecast import Forecast
+from bbpop.forecast import Forecast
 from conftest import SHIPPED, golden_model
 
 INIT = np.datetime64("2025-07-01T00", "ns")

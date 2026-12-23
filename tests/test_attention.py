@@ -6,7 +6,7 @@ import pytest
 import torch
 import torch.nn.functional as F
 
-from bbdop.model.graph import GraphConfig, GraphTransformer, cap_mask
+from bbpop.model.graph import GraphConfig, GraphTransformer, cap_mask
 
 
 def _net(spacing=7.5, cap=20.0):

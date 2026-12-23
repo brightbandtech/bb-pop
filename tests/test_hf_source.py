@@ -3,20 +3,20 @@ before the weights, and other paths and URLs are left alone. No network."""
 
 import pytest
 
-from bbdop import checkpoint
+from bbpop import checkpoint
 
 
 def test_names_default_to_the_hf_release(monkeypatch):
-    for k in ("BBDOP_WEIGHTS", "BBDOP_HF_REPO", "BBDOP_HF_REVISION"):
+    for k in ("BBPOP_WEIGHTS", "BBPOP_HF_REPO", "BBPOP_HF_REVISION"):
         monkeypatch.delenv(k, raising=False)
     url = checkpoint.model_path("bb-dop")
     assert url == f"hf://{checkpoint.HF_REPO}@{checkpoint.HF_REVISION}/bb-dop.pt"
-    monkeypatch.setenv("BBDOP_HF_REVISION", "abc123")  # read at each call, not at import
+    monkeypatch.setenv("BBPOP_HF_REVISION", "abc123")  # read at each call, not at import
     assert checkpoint.model_path("bb-dop") == f"hf://{checkpoint.HF_REPO}@abc123/bb-dop.pt"
 
 
 def test_weights_and_paths(monkeypatch):
-    monkeypatch.setenv("BBDOP_WEIGHTS", "gs://b/models")
+    monkeypatch.setenv("BBPOP_WEIGHTS", "gs://b/models")
     assert checkpoint.model_path("bb-pop") == "gs://b/models/bb-pop.pt"
     assert checkpoint.model_path("bb-dop", "/data/w/") == "/data/w/bb-dop.pt"
     assert checkpoint.model_path("gs://b/new/checkpoint.pt") == "gs://b/new/checkpoint.pt"
@@ -84,8 +84,8 @@ def snapshot(monkeypatch, tmp_path):
 
 
 def test_demo_downloads_config_json_and_demo(snapshot, monkeypatch, tmp_path):
-    monkeypatch.delenv("BBDOP_HF_REPO", raising=False)
-    monkeypatch.setenv("BBDOP_HF_REVISION", "abc123")
+    monkeypatch.delenv("BBPOP_HF_REPO", raising=False)
+    monkeypatch.setenv("BBPOP_HF_REVISION", "abc123")
     assert checkpoint.fetch_demo() == tmp_path / "demo"
     assert snapshot == {"repo": checkpoint.HF_REPO, "revision": "abc123", "patterns": ["config.json", "demo/*"]}
     checkpoint.fetch_demo("/local/weights/bb-dop.pt")  # not on Hugging Face: the default repo
@@ -106,15 +106,15 @@ def test_offline_errors_are_explained(monkeypatch):
 
     monkeypatch.setattr(huggingface_hub, "hf_hub_download", offline)
     monkeypatch.setattr(huggingface_hub, "snapshot_download", offline)
-    with pytest.raises(RuntimeError, match="--weights / BBDOP_WEIGHTS"):
+    with pytest.raises(RuntimeError, match="--weights / BBPOP_WEIGHTS"):
         checkpoint.fetch("hf://org/repo@abc123/bb-dop.pt")
-    with pytest.raises(RuntimeError, match="BBDOP_HF_REPO") as e:
+    with pytest.raises(RuntimeError, match="BBPOP_HF_REPO") as e:
         checkpoint.fetch_demo()
-    assert "BBDOP_WEIGHTS" not in str(e.value)
+    assert "BBPOP_WEIGHTS" not in str(e.value)
 
 
 def test_demo_cli_rejects_bad_arguments(monkeypatch, tmp_path, capsys):
-    from bbdop import forecast
+    from bbpop import forecast
 
     def no_io(*args, **kwargs):
         raise AssertionError("argument errors must come before any download or read")
@@ -131,7 +131,7 @@ def test_demo_cli_rejects_bad_arguments(monkeypatch, tmp_path, capsys):
 
 
 def test_demo_cli_accepts_the_demo_init_in_any_spelling(monkeypatch, tmp_path):
-    from bbdop import forecast
+    from bbpop import forecast
 
     class Stop(Exception):
         pass

@@ -1,5 +1,5 @@
 [project]
-name = "bb-dop"
+name = "bb-pop"
 version = "0.1.0"
 description = "Observation-space weather forecasts from gridded satellite and in-situ observations (inference)."
 readme = "README.md"
@@ -25,7 +25,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/bbdop"]
+packages = ["src/bbpop"]
 
 [tool.uv]
 exclude-newer = "2026-12-01T00:00:00Z"
@@ -35,9 +35,9 @@ constraint-dependencies = ["torch==2.9.1"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-    "golden: compares against the reference forecasts (needs BBDOP_GOLDENS and checkpoints)",
+    "golden: compares against the reference forecasts (needs BBPOP_GOLDENS and checkpoints)",
     "gpu: needs a CUDA GPU",
-    "stores: reads the observation stores (the published ones, or BBDOP_OBS / BBDOP_STORES; skips if unreadable)",
+    "stores: reads the observation stores (the published ones, or BBPOP_OBS / BBPOP_STORES; skips if unreadable)",
 ]
 
 [tool.ruff]

@@ -1,6 +1,6 @@
 """The release against the training code: reference forecasts ("goldens") the training code made with the same
 inputs, the same noise draws and the same forecast-frame query, compared within the tolerances in the golden
-index (docs/testing.md). fp32 cases run on any device; bf16 cases need CUDA (bf16 autocast, as in training)."""
+index. fp32 cases run on any device; bf16 cases need CUDA (bf16 autocast, as in training)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 import torch
 
-from bbdop import checkpoint, forecast
+from bbpop import checkpoint, forecast
 from conftest import SHIPPED, golden_arrays, golden_errors, golden_file, golden_model, golden_model_file
 
 pytestmark = pytest.mark.golden
@@ -165,20 +165,20 @@ def test_points_match_golden(case, tolerances, runs):
 def test_inputs_match_golden(case):
     """The release's read path (QC masks, bad frames, sonde level offsets, normalisation, the neutral forecast-frame
     query) gives the training code's batch exactly."""
-    from bbdop.data import ObservationSource
+    from bbpop.data import ObservationSource
 
     if not case.get("check_inputs"):
         pytest.skip("inputs are checked on one case per model and init")
     import yaml
 
-    root, stores = os.environ.get("BBDOP_OBS"), os.environ.get("BBDOP_STORES")  # default: the published stores
+    root, stores = os.environ.get("BBPOP_OBS"), os.environ.get("BBPOP_STORES")  # default: the published stores
     urls = None
     if stores:
         with open(stores) as fh:
             urls = yaml.safe_load(fh)
     obs = ObservationSource(root, urls)
     if not (root or urls):  # the published stores: skip only if they cannot be reached (no login, no network)
-        from bbdop.data import _arraylake_store, _split_arraylake
+        from bbpop.data import _arraylake_store, _split_arraylake
 
         repo, ref, _ = _split_arraylake(obs.root)
         try:

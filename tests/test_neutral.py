@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from bbdop import neutral
+from bbpop import neutral
 
 
 def test_context_must_match_the_points():

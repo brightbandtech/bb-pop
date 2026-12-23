@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 import zarr
 
-from bbdop import data
-from bbdop.data import INPUTS, MissingFrames, ObservationSource, ProductStore, _open_group, _split_arraylake
+from bbpop import data
+from bbpop.data import INPUTS, MissingFrames, ObservationSource, ProductStore, _open_group, _split_arraylake
 
 
 def test_default_is_the_published_stores():
@@ -73,7 +73,7 @@ def test_unknown_arraylake_ref_lists_tags(fake_arraylake):
 @pytest.mark.parametrize(
     "url, parts",
     [
-        ("arraylake://brightband/bb-dop-inputs@v1/surface", ("brightband/bb-dop-inputs", "v1", "surface")),
+        ("arraylake://brightband/bb-pop-inputs@v1/surface", ("brightband/bb-pop-inputs", "v1", "surface")),
         ("arraylake://org/repo/a/b", ("org/repo", None, "a/b")),
         ("arraylake://org/repo@abc123", ("org/repo", "abc123", "")),
     ],

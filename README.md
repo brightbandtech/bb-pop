@@ -12,22 +12,20 @@ same grid in 6 h steps. They can also decode at any point and time inside the fo
 ## Install
 
 ```bash
-git clone <this repository> && cd bb-pop
+git clone https://github.com/brightbandtech/bb-pop && cd bb-pop
 uv sync                      # Python 3.12, torch 2.9 (CUDA 12.8 wheels on Linux; CPU elsewhere)
 uv run arraylake auth login  # the observation stores are read from Arraylake (an Earthmover account); not for --demo
 ```
 
 The models run on a CUDA GPU (bf16, compiled `flex_attention`; a 10-day BB-DOP forecast takes about a minute end to
-end on an H100, of which the model itself is a few seconds: the rest is reading the input frames, decoding and writing
-zarr) or on the CPU (float32, an exact block-sparse eager attention; about 25 minutes on 48 cores). GPU and CPU
-forecasts agree to about 1 % of the 12 h forecast error ([docs/testing.md](docs/testing.md)). On the GPU, BB-POP
-runs `--chunk` members together (default 4), at about 8 GB of GPU memory per member: about 40 GB for the default,
-or use `--chunk 1` on a 16 GB GPU.
+end on an H100) or on the CPU (float32, exact attention; about 25 minutes on 48 cores). GPU and CPU forecasts agree
+to about 1 % of the 12 h forecast error. On the GPU, BB-POP runs `--chunk` members together (default 4), at about
+8 GB of GPU memory per member: about 40 GB for the default, or use `--chunk 1` on a 16 GB GPU.
 
 ## Try the demo
 
 ```bash
-uv run python -m bbdop.forecast --demo --out ./demo_fc
+uv run python -m bbpop.forecast --demo --out ./demo_fc
 ```
 
 This downloads the BB-DOP checkpoint (about 1.1 GB) and the input frames for one init (about 130 MB) from Hugging Face,
@@ -38,38 +36,66 @@ account are needed. It takes about 4 minutes on a 48-core CPU. Add `--steps 12` 
 ## Run a forecast
 
 ```bash
-uv run python -m bbdop.forecast --model bb-dop --init 2025-07-01T00 --steps 40 --out ./fc
+uv run python -m bbpop.forecast --model bb-dop --init 2025-07-01T00 --steps 40 --out ./fc
 ```
 
-This writes `./fc/<product>.zarr`, one per forecast product. Each has dims `(member, time, latitude, longitude)` =
-`(members, steps, 121, 240)`, one variable per channel, in physical units. Units and descriptions are in each
-variable's attributes and in [`channels.yaml`](src/bbdop/channels.yaml). For an ensemble, use
-`--model bb-pop --members 8`. Each frame is written as soon as it is decoded, so memory does not grow with lead
-time; `--save-latents` also keeps the latent state (`latents.pt`) for point decodes later, at the cost of holding
-it in memory. Two ways to get the observations:
+| option | default | |
+|---|---|---|
+| `--model` | `bb-dop` | `bb-dop`, `bb-pop`, or a checkpoint path or URL |
+| `--init` | | 00, 06, 12 or 18 UTC |
+| `--steps` | 40 | 6 h steps (40 = 10 days) |
+| `--members`, `--seed` | 1, 0 | ensemble members (BB-POP); member `m` of seed `s` is the same in every run |
+| `--products` | every forecast product | comma-separated, e.g. `upper,surface` |
+| `--precision` | bf16 on CUDA, fp32 on CPU | as the models were trained and tested |
+| `--chunk` | 4 | members run together on the GPU |
+| `--obs-root`, `--stores` | the published stores | other observation stores (see [Input data](#input-data)) |
+| `--save-latents` | off | also write `latents.pt`, for point decodes later |
 
-- [Workflow 1](docs/workflows.md#1-stream-from-the-published-stores): stream from the published stores (the
-  default; reads only the 4 frames each forecast needs).
-- [Workflow 2](docs/workflows.md#2-copy-a-year-locally): copy a year of stores locally first, for many forecasts.
+This writes `./fc/<product>.zarr`, one per forecast product, with dims `(member, time, latitude, longitude)` =
+`(members, steps, 121, 240)` and one float32 variable per channel in physical units (units and descriptions in the
+attributes and in [`channels.yaml`](src/bbpop/channels.yaml)). Each frame is written as soon as it is decoded, so
+memory does not grow with lead time. Each frame is the forecast of that product's observation at the frame time and
+the cell centre, by a reference instrument (the "neutral query"; see [`neutral.py`](src/bbpop/neutral.py)).
 
-From Python, with point decodes:
+## Input data
+
+By default a forecast streams the 4 frames it needs (about 35 MB) from the Arraylake repo
+`brightband/bb-pop-inputs` at tag `v1`, which covers inits 2025-01-01T00 … 2026-10-01T00. `--obs-root` reads
+`<root>/<product>.zarr` from a local directory or a `gs://` prefix, or `arraylake://<org>/<repo>[@<ref>]`;
+`--stores stores.yaml` maps each product to its own store. For many forecasts, copy the stores locally first:
+
+```bash
+uv run python -m bbpop.copy --model bb-dop --year 2025 --out /data/obs   # about 12 GB; --start / --end for other ranges
+uv run python -m bbpop.forecast --model bb-dop --init 2025-01-01T00 --obs-root /data/obs --out ./fc
+```
+
+## Python and point decodes
 
 ```python
 import numpy as np
-from bbdop import checkpoint, forecast
-from bbdop.data import ObservationSource
+from bbpop import checkpoint, forecast
+from bbpop.data import ObservationSource
 
 model = checkpoint.load("bb-pop")  # the released checkpoint (Hugging Face), or a path or URL
-obs = ObservationSource()  # the published stores
+obs = ObservationSource()  # the published stores, or a root as for --obs-root
 forecast.write(model, obs, "2025-07-01T00", 8, "./fc", members=4)  # <product>.zarr, as the CLI writes
 
-fc = forecast.run(model, obs, "2025-07-01T00", n_steps=8, members=4)  # keeps the latents, for point decodes
+fc = forecast.run(model, obs, "2025-07-01T00", n_steps=8, members=4)  # keeps the latents; or Forecast.load(...)
 grids = fc.to_xarray()  # {product: xr.Dataset}, the same grids in memory
 out = fc.decode("surface", lat=[40.01], lon=[-105.27], time=np.datetime64("2025-07-02T09:30"), SELV=[1.63])
 out["TMDB"]  # (members, 1) temperature, K
 ```
 
-See [docs/decode.md](docs/decode.md) for point decodes.
+The decoders never need the grid, so `decode` works at any points and any time from init + 3 h to the last step.
+Keyword arguments set the product's query channels (`SELV`, station elevation in km, above); their names and units
+are in `channels.yaml` and `bbpop.decode.query_names(model, product)`, and an unknown one raises `KeyError` with the
+list. Anything not given takes the neutral query. `group=` picks one group of a grouped product (`aircraft`
+pressure layers such as `L250`, `amv` bands, `marine` `SHIP` / `BUOY`, `gnssro_per_level` heights such as `Z050`).
+For `upper`, each level's drift relative to the launch is a query channel, 0 by default (a vertical sounding).
+
+**Observation noise (BB-POP).** BB-POP also learned each channel's per-report noise. It is off by default; turn it
+on when scoring an ensemble against observations, so that the spread includes measurement noise:
+`fc.decode(..., obs_noise=True, n_reports=n)`, `fc.to_xarray(obs_noise=True)` or `--obs-noise`.
 
 ## The model
 
@@ -84,21 +110,27 @@ report time and position, view angles, platform and station elevation. It runs i
 3. **Decoders.** One small MLP per product reads the latent state, sampled at a point and interpolated in time, plus
    that product's query metadata, and predicts its channels.
 
-Forecast frames are decoded with a **neutral query**: each cell's observation at the frame time and the cell
-centre, by a reference instrument (nadir view, a reference platform, station elevation from the model
-orography). The details are in [`neutral.py`](src/bbdop/neutral.py).
-
 BB-POP adds Gaussian noise vectors through conditional (FiLM) layer norms: one draw per member in the encoder, and
-a fresh draw each processor step. Every (seed, init time, member) draws its own stream, so the noise differs across
-members, inits and steps, and a forecast repeats exactly from its seed (`--seed`, default 0). BB-POP also learned
-each channel's observation noise. It is off by default and can be added when scoring against observations
-([docs/decode.md](docs/decode.md#observation-noise-bb-pop)).
+a fresh draw each processor step. Every (seed, init time, member) draws its own stream, so a forecast repeats
+exactly from its seed.
 
-## Documentation
+## Known issues
 
-- [docs/workflows.md](docs/workflows.md): running forecasts (streaming, local copy, outputs)
-- [docs/decode.md](docs/decode.md): decoding at points
-- [docs/testing.md](docs/testing.md): tests and the reference forecasts the release is checked against
+This section keeps track of known issues with the BB-POP and BB-DOP models.
+
+- **Weak north-south winds in the Southern Hemisphere.** In both models, forecasts of the north-south wind component (V)
+  are too weak in the Southern Hemisphere midlatitudes, mainly in the lower and middle troposphere.
+
+## Tests
+
+```bash
+uv run pytest                                  # unit tests; CI runs these on every pull request
+BBPOP_GOLDENS=<golden bundle> uv run pytest    # + reference forecasts: fp32 on CPU, bf16 on CUDA
+```
+
+The reference forecasts ("goldens") come from the training code, with the same input batches and noise draws. On
+the same GPU kernel the release matches them bit for bit, in fp32 and bf16; across kernels (CPU vs GPU) the median
+channel differs by under 1 % of its 12 h forecast error. `--release` runs every reference case.
 
 ## Checkpoints
 

@@ -1,4 +1,4 @@
-"""Shared fixtures. Golden tests read a golden bundle from BBDOP_GOLDENS (a local directory or a gs:// / https://
+"""Shared fixtures. Golden tests read a golden bundle from BBPOP_GOLDENS (a local directory or a gs:// / https://
 prefix) laid out as
 
     index.json                {"models": {name: "models/<file>.pt"}, "cases": [{"name", "model", "dir", "precision",
@@ -13,7 +13,7 @@ prefix) laid out as
                               the tolerances (a difference is judged against what the forecast gets wrong anyway)
 
 and are skipped when it is unset. By default only the cases in DEFAULT_CASES run (per shipped model, the long bf16
-GPU case and the short CPU case); `pytest --release` runs the whole bundle. See docs/testing.md.
+GPU case and the short CPU case); `pytest --release` runs the whole bundle. See the README (Tests).
 """
 
 from __future__ import annotations
@@ -25,9 +25,9 @@ import os
 import numpy as np
 import pytest
 
-from bbdop import checkpoint
+from bbpop import checkpoint
 
-GOLDENS = os.environ.get("BBDOP_GOLDENS", "")
+GOLDENS = os.environ.get("BBPOP_GOLDENS", "")
 
 # Each shipped model (what `checkpoint.load(name)` downloads) -> its checkpoint's name in the golden bundle.
 SHIPPED = {"bb-dop": "bb-dop", "bb-pop": "bb-pop-r2"}
@@ -104,7 +104,7 @@ def _case(item) -> dict | None:
 
 def pytest_collection_modifyitems(config, items):
     if not GOLDENS:
-        skip = pytest.mark.skip(reason="BBDOP_GOLDENS is not set")
+        skip = pytest.mark.skip(reason="BBPOP_GOLDENS is not set")
         for it in items:
             if "golden" in it.keywords:
                 it.add_marker(skip)
