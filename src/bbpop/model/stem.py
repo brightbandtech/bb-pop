@@ -96,7 +96,8 @@ class CellAttnStem(nn.Module):
             tok = blk(tok, keep)
         n, t, _ = tok.shape
         kv = self.kv(self.norm(tok)).view(n, t, 2, self.heads, d // self.heads).permute(2, 0, 3, 1, 4)
-        q = self.queries.to(tok.dtype).view(1, -1, self.heads, d // self.heads).transpose(1, 2).expand(n, -1, -1, -1)
+        # repeat, not expand: torch 2.9's bf16 attention on Intel GPUs reads past the end of a broadcast query
+        q = self.queries.to(tok.dtype).view(1, -1, self.heads, d // self.heads).transpose(1, 2).repeat(n, 1, 1, 1)
         out = F.scaled_dot_product_attention(q, kv[0], kv[1], attn_mask=keep[:, None, None, :])
         out = out.transpose(1, 2).reshape(b, h, w, -1).permute(0, 3, 1, 2)
         return torch.cat([out, ctx.to(out.dtype)], 1)

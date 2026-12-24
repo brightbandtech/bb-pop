@@ -272,7 +272,7 @@ requires-dist = [
     { name = "huggingface-hub", specifier = ">=2.5.0" },
     { name = "numpy" },
     { name = "pyyaml" },
-    { name = "torch", specifier = ">=2.5" },
+    { name = "torch", specifier = ">=2.6" },
     { name = "xarray" },
     { name = "zarr", specifier = ">=3" },
 ]

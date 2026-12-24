@@ -1,4 +1,5 @@
-"""The CPU attention ("blocked": exact cap attention over 128-point blocks) against dense masked attention."""
+"""The CPU attention ("blocked": exact cap attention over 128-point blocks) and the GPU attention ("flex": compiled
+flex_attention under a block mask) against dense masked attention."""
 
 import math
 
@@ -6,7 +7,9 @@ import pytest
 import torch
 import torch.nn.functional as F
 
-from bbpop.model.graph import GraphConfig, GraphTransformer, cap_mask
+from bbpop.model.graph import GPU_TYPES, GraphConfig, GraphTransformer, cap_block_mask, cap_mask
+
+GPU = next((d for d in GPU_TYPES if getattr(torch, d).is_available()), None)
 
 
 def _net(spacing=7.5, cap=20.0):
@@ -68,12 +71,28 @@ def test_blocked_matches_dense_network():
     torch.testing.assert_close(a, b, atol=1e-5, rtol=1e-5)
 
 
+@pytest.mark.parametrize("spacing,cap", [(7.5, 20.0), (6.0, 15.0), (6.0, 60.0)])  # the 60 deg cap has full blocks
+def test_cap_block_mask_matches_create_block_mask(spacing, cap):
+    from torch.nn.attention.flex_attention import create_block_mask
+
+    xyz = _net(spacing, cap)[0].ordered_xyz
+    n = xyz.shape[0]
+    mask = cap_mask(xyz, cap)
+    want = create_block_mask(lambda b, h, q, k: mask[q, k], B=None, H=None, Q_LEN=n, KV_LEN=n, device="cpu")
+    got = cap_block_mask(xyz, cap)
+    assert got.seq_lengths == want.seq_lengths and got.BLOCK_SIZE == want.BLOCK_SIZE
+    assert cap < 60 or want.full_kv_num_blocks.sum() > 0
+    for name in ("kv_num_blocks", "kv_indices", "full_kv_num_blocks", "full_kv_indices"):
+        a, b = getattr(got, name), getattr(want, name)
+        assert a.dtype == b.dtype and torch.equal(a, b), name
+
+
 @pytest.mark.gpu
-@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
+@pytest.mark.skipif(GPU is None, reason="needs a CUDA or Intel GPU")
 def test_flex_matches_dense_network():
     net, (h, w) = _net()
-    net = net.cuda()
-    x = torch.randn(2, 5, h, w, generator=torch.Generator().manual_seed(2)).cuda()
+    net = net.to(GPU)
+    x = torch.randn(2, 5, h, w, generator=torch.Generator().manual_seed(2)).to(GPU)
     with torch.no_grad():
         net.attention = "dense"
         a = net(x)

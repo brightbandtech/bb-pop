@@ -148,7 +148,7 @@ class Net(nn.Module):
         )
 
     def set_attention(self, mode: str | None) -> None:
-        """ "flex", "blocked", "dense" or None (flex on CUDA, blocked elsewhere); see bbpop.model.graph."""
+        """ "flex", "blocked", "dense" or None (flex on GPUs, blocked elsewhere); see bbpop.model.graph."""
         self.encoder.attention = self.processor.attention = mode
 
     # ---------------------------------------------------------------------------------------------------- E, P
