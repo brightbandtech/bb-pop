@@ -17,10 +17,19 @@ uv sync                      # Python 3.12, torch 2.9 (CUDA 12.8 wheels on Linux
 uv run arraylake auth login  # the observation stores are read from Arraylake (an Earthmover account); not for --demo
 ```
 
-The models run on a CUDA GPU (bf16, compiled `flex_attention`) or on the CPU (float32, exact attention). A 10-day BB-DOP
-forecast takes about two minutes on an A100, including reading the inputs and writing the output. GPU and CPU forecasts
-agree to about 1 % of the 12 h forecast error. On the GPU, BB-POP runs `--chunk` members together (default 4), at about
-8 GB of GPU memory per member: about 40 GB for the default, or use `--chunk 1` on a 16 GB GPU.
+The models run on a CUDA or Intel GPU (bf16, compiled `flex_attention`) or on the CPU (float32, exact attention). A
+10-day BB-DOP forecast takes about two minutes on an A100, including reading the inputs and writing the output. GPU and
+CPU forecasts agree to about 1 % of the 12 h forecast error. On the GPU, BB-POP runs `--chunk` members together (default
+4), at about 8 GB of GPU memory per member: about 40 GB for the default, or use `--chunk 1` on a 12 or 16 GB GPU.
+
+**Intel GPUs** need the XPU build of torch. The lock file holds the CUDA one, so install with `uv pip`, and use the
+environment directly: `uv sync` and `uv run` would put the CUDA build back.
+
+```bash
+uv venv && source .venv/bin/activate
+uv pip install --torch-backend xpu -e .
+python -m bbpop.forecast --demo --out ./demo_fc
+```
 
 ## Try the demo
 
@@ -46,7 +55,7 @@ uv run python -m bbpop.forecast --model bb-dop --init 2025-07-01T00 --steps 40 -
 | `--steps` | 40 | 6 h steps (40 = 10 days) |
 | `--members`, `--seed` | 1, 0 | ensemble members (BB-POP); member `m` of seed `s` is the same in every run |
 | `--products` | every forecast product | comma-separated, e.g. `upper,surface` |
-| `--precision` | bf16 on CUDA, fp32 on CPU | as the models were trained and tested |
+| `--precision` | bf16 on GPU, fp32 on CPU | as the models were trained and tested |
 | `--chunk` | 4 | members run together on the GPU |
 | `--obs-root`, `--stores` | the published stores | read other stores, such as a [local copy](#input-data); see `--help` |
 | `--save-latents` | off | also write `latents.pt`, for point decodes later |

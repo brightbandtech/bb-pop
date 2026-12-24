@@ -8,7 +8,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "numpy",
-    "torch>=2.5",
+    "torch>=2.6",
     "xarray",
     "zarr>=3",
     "gcsfs",
@@ -29,14 +29,14 @@ packages = ["src/bbpop"]
 
 [tool.uv]
 exclude-newer = "2026-12-01T00:00:00Z"
-# the lock pins the torch the models were trained and tested with; any torch >= 2.5 should work
+# the lock pins the torch the models were trained and tested with; any torch >= 2.6 should work
 constraint-dependencies = ["torch==2.9.1"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
     "golden: compares against the reference forecasts (needs BBPOP_GOLDENS and checkpoints)",
-    "gpu: needs a CUDA GPU",
+    "gpu: needs a CUDA or Intel GPU",
     "stores: reads the observation stores (the published ones, or BBPOP_OBS / BBPOP_STORES; skips if unreadable)",
 ]
 

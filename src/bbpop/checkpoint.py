@@ -30,6 +30,7 @@ import numpy as np
 import torch
 
 from bbpop.data import Schema, Stats, statics_fields
+from bbpop.model.graph import GPU_TYPES
 from bbpop.model.net import ModelConfig, Net
 
 # "bbdop/2" adds the V-wind decoders (config `v_decoders`); "bbdop/1" checkpoints have none.
@@ -223,9 +224,10 @@ def fetch(path_or_url: str, refresh: bool = False) -> Path:
 
 
 def load(path_or_url: str, device: str | torch.device | None = None) -> Model:
-    """A model from a name (bb-dop, bb-pop: the released checkpoint, see model_path), a path or a URL."""
+    """A model from a name (bb-dop, bb-pop: the released checkpoint, see model_path), a path or a URL; on the GPU
+    (CUDA or Intel XPU) when there is one, unless `device` says otherwise."""
     path_or_url = model_path(path_or_url)
-    device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+    device = torch.device(device or next((d for d in GPU_TYPES if getattr(torch, d).is_available()), "cpu"))
     ck = torch.load(fetch(path_or_url), map_location="cpu", weights_only=True)
     if ck.get("format") not in FORMATS:
         raise ValueError(f"{path_or_url}: format {ck.get('format')!r} is not one of {FORMATS}")

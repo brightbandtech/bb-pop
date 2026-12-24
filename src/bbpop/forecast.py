@@ -48,6 +48,7 @@ from bbpop.data import (
     standardise,
     time_features,
 )
+from bbpop.model.graph import GPU_TYPES
 
 SIX_HOURS = np.timedelta64(FRAME_HOURS, "h")
 MEMBER_NOISE_TAG = 0x3E3  # first word of every member-noise seed
@@ -144,8 +145,8 @@ def _no_tf32():
 
 
 def default_precision(device: torch.device) -> str:
-    """bf16 on CUDA (as the models were trained and evaluated), fp32 elsewhere."""
-    return "bf16" if device.type == "cuda" else "fp32"
+    """bf16 on GPUs (as the models were trained and evaluated), fp32 elsewhere."""
+    return "bf16" if device.type in GPU_TYPES else "fp32"
 
 
 # ------------------------------------------------------------------------------------------------ forecast
